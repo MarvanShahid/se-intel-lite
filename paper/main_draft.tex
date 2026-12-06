@@ -1,0 +1,234 @@
+% SE-INTEL Lite - Phase 2 paper DRAFT (IEEEtran, two-column).
+% All numbers in Gap 2 / Gap 3 / data tables come from results/ (see scripts/make_paper_assets.py).
+% Highlighted \ph{...} boxes mark values that need hand work (author email, judge agreement, explanation ratings,
+% label noise). Fill them from results/ and remove them before submission.
+% This draft must be rewritten by the group in its own words before submission (course rule).
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx,booktabs,amsmath,url,xcolor,soul,tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\ph}[1]{\colorbox{yellow}{\textbf{[#1]}}}
+\graphicspath{{../results/figures/}}
+
+\begin{document}
+\title{SE-INTEL Lite: A Graph-Grounded Repository Agent for Code Question Answering, Quality Hotspots and Calibrated Defect Risk}
+\author{
+\IEEEauthorblockN{Abdullah Bin Nasir (23I-0803)}
+\IEEEauthorblockA{\ph{email}}
+\and
+\IEEEauthorblockN{Marvan Shahid (23I-0800)}
+\IEEEauthorblockA{i230800@isb.nu.edu.pk}
+\and
+\IEEEauthorblockN{Project code: G3-13}
+\IEEEauthorblockA{AI4015 Agentic AI, FAST-NUCES Islamabad}
+}
+\maketitle
+
+\begin{abstract}
+Developers who join an unfamiliar Python codebase must understand how it works, find messy code, and judge which files are risky to change. Graph-based LLM agents such as LocAgent navigate a code graph with typed tools, but they have been evaluated on issue localization and patching, not on repository question answering, and they return no quality or risk signal. We present SE-INTEL Lite, a ReAct agent that explores an AST-based code graph through six read-only tools, requires every answer to cite entities it actually retrieved, and also reports graph-aware quality hotspots and a calibrated defect-risk probability. We evaluate three hypotheses on four Python repositories (requests, flask, xarray, pytest) pinned at fixed commits. For repository question answering (Gap~1) we could complete only part of the planned evaluation because of API quota limits: on 20 test questions (five per repository, one run) a plain LLM scores 65.2 out of 100 and flat retrieval-augmented generation scores 54.9, while the full agent was not evaluated on the test set, so RQ1 remains untested. For quality hotspots (Gap~2), a ranking that adds fan-in and fan-out to complexity reaches mean P@10 of 0.850 and nDCG@10 of 0.862, which is 2.5 points below a lines-of-code ranking on P@10, so the hypothesis is not supported. For defect risk (Gap~3), Platt scaling lowers the Brier score on all four repositories, but graph features improve it on only two, and the expected calibration error (mean 0.218) stays above our 0.10 target. We report these partial and negative results together with a failure analysis, and we release code, logs and scripts that reproduce every number.
+\end{abstract}
+
+\section{Introduction}
+Understanding an unfamiliar codebase takes a large share of developer time, and deciding which parts are safe to change takes more~\cite{locagent}. Developers today use text search or a general chatbot. A chatbot that has not seen the repository performs poorly on repository-level questions~\cite{sweqa}, and flat retrieval over code chunks misses dependencies that cross files. Defect-prediction tools give risk scores, but practitioners hesitate to use them because the decisions are opaque~\cite{lee2025xai}, and the scores ignore how a file connects to the rest of the system.
+
+LocAgent~\cite{locagent} showed that turning a repository into a graph and letting an LLM agent explore it with a few typed tools gives accurate and cheap code localization. We use it as our base paper and identify three gaps in the literature we reviewed in Phase~1.
+\textbf{Gap~1:} graph agents are evaluated on localization, completion and patching~\cite{locagent,repograph,codexgraph,cgm,orcaloca}, not on repository question answering (QA), which remains hard~\cite{sweqa}.
+\textbf{Gap~2:} graph agents return code but no quality information, and code-smell studies ignore the dependency graph~\cite{sadik2025smells}.
+\textbf{Gap~3:} defect-risk estimates are usually evaluated in idealized settings, are not graph-aware, and are rarely calibrated~\cite{nguyen2025jitvp,spiess2025calibration}.
+
+We ask three research questions. \textbf{RQ1:} Does typed multi-hop graph traversal improve repository QA over flat retrieval? \textbf{RQ2:} Does adding graph fan-in and fan-out to quality metrics rank risky files better than metrics alone? \textbf{RQ3:} Do graph features and calibration improve risk estimates under a time-based split?
+
+Our contributions are: (1) a graph-grounded ReAct agent for repository QA with typed multi-hop traversal, a QA protocol prompt and a citation verifier; (2) a quality tool and a hotspot score that combines complexity with graph fan-in and fan-out; (3) a calibrated, change-aware risk model exposed to the agent as a tool; and (4) an evaluation on four repositories with fixed splits, ablations, a failure analysis, and an honest report of results that did not support our hypotheses.
+
+\section{Related Work}
+\textbf{Graph-based code agents.} LocAgent~\cite{locagent} parses a repository into a graph of directories, files, classes and functions linked by contain, import, invoke and inherit edges, and gives an agent three tools (search, traverse, retrieve). RepoGraph~\cite{repograph} is a line-level graph plugged into existing systems. CodexGraph~\cite{codexgraph} stores the graph in a database and lets the agent write graph queries, which needs a strong LLM. Code Graph Models~\cite{cgm} feed the graph into the attention of an open model and use an agentless pipeline. OrcaLoca~\cite{orcaloca} adds priority scheduling and distance-aware context pruning for localization. All of these target issue localization or patching. We adopt LocAgent's schema and prefer fixed typed tools to free-form queries.
+
+\textbf{Repository question answering.} SWE-QA~\cite{sweqa} builds repository-level questions from GitHub issues and a ReAct-style baseline agent; the best reported agent gains only about ten points over direct prompting. We use its repositories and questions and its rubric.
+
+\textbf{Code quality.} Sadik and Govind~\cite{sadik2025smells} find that LLMs detect code smells precisely but with low recall and without repository context, and suggest combining them with static tools. We follow this suggestion by running static metrics~\cite{mccabe1976} and letting the agent explain them.
+
+\textbf{Defect risk, explanation and calibration.} Nguyen et al.~\cite{nguyen2025jitvp} show that performance drops when risk prediction is evaluated on realistic, imbalanced history instead of idealized data. Lee et al.~\cite{lee2025xai} question whether explanations from defect-prediction models are actionable. Spiess et al.~\cite{spiess2025calibration} show that code models are poorly calibrated out of the box and that Platt scaling~\cite{platt1999} helps; calibration of neural classifiers is a broader topic~\cite{guo2017}. Change measures such as churn are known predictors of defects~\cite{nagappan2005,hassan2009,kamei2013}. Our Gap~3 model combines static, change and graph features and is calibrated, evaluated under a time-based split.
+SWE-bench~\cite{swebench} is the usual benchmark for issue resolution, and bug-fix labels mined from commit messages are known to be noisy~\cite{sliwerski2005,bird2009}, which we take into account in our label-noise check.
+
+\section{Problem Formulation}
+Let $R_c$ be a Python repository at commit $c$.
+
+\textbf{Task 1 (repository QA).} Input: $R_c$ and a natural-language question $q$. Output: an answer $a$ and a set of evidence entity identifiers $E(a)$ that the agent actually retrieved. Quality is the SWE-QA overall score of $a$ against the reference answer.
+
+\textbf{Task 2 (hotspot ranking).} Input: $R_c$. Output: a ranking of source files. A file is relevant if it receives at least one bug-fix commit in a later window $W$. Quality is P@10 and nDCG@10 over the ranking.
+
+\textbf{Task 3 (calibrated risk).} Input: a file $f$ and the history before time $t$. Output: a probability $p(f)$ that $f$ receives a bug-fix commit in the window after $t$. Quality is ROC AUC, Brier score and expected calibration error (ECE).
+
+Hypotheses, as fixed in Phase~1: \textbf{H1} the full agent scores at least 5\% (relative) higher than flat RAG overall and 10\% higher on multi-hop questions, with at most twice the tokens; \textbf{H2} the hotspot ranking has P@10 at least 10 points above the lines-of-code ranking; \textbf{H3} the calibrated model has a lower Brier score than the metrics-only model on at least three of four repositories, with ECE $\le 0.10$.
+
+\section{Proposed System}
+Figure~\ref{fig:arch} summarizes the system (full description in \texttt{docs/architecture.md}).
+
+\begin{figure}[t]\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[box/.style={draw,rounded corners=2pt,align=center,font=\scriptsize,inner sep=2.5pt,minimum height=7mm},>=Stealth,node distance=4mm]
+\node[box] (repo) at (0,0) {Python repo\\at pinned commit};
+\node[box] (graph) at (3.3,0) {AST code graph\\dir / file / class / function};
+\node[box] (idx) at (6.9,0) {entity and chunk\\indexes, file graph};
+\node[box] (git) at (0,-1.5) {git history:\\change features,\\fix labels};
+\node[box,fill=green!12] (hot) at (3.3,-1.5) {hotspot ranker\\(Gap 2)};
+\node[box,fill=orange!15] (risk) at (6.9,-1.5) {calibrated risk model\\(Gap 3)};
+\node[box,fill=blue!10,text width=8.2cm] (agent) at (3.45,-3.1) {ReAct agent, step budget 12: \texttt{search\_entity}, \texttt{traverse\_graph} (Gap 1), \texttt{retrieve\_entity}, \texttt{run\_quality}, \texttt{get\_hotspots}, \texttt{get\_risk}\\$\downarrow$ citation verifier (Gap 1) $\downarrow$ answer, evidence trail, logged trajectory};
+\draw[->] (repo)--(graph); \draw[->] (graph)--(idx); \draw[->] (repo)--(git);
+\draw[->] (git)--(hot); \draw[->] (graph)--(hot); \draw[->] (git)--(risk); \draw[->] (idx) -- (risk);
+\draw[->] (hot)--(agent); \draw[->] (risk)--(agent);
+\end{tikzpicture}}
+\caption{Architecture of SE-INTEL Lite. Blue marks Gap~1, green Gap~2 and orange Gap~3. The baselines are B0 (LLM only), B1 (flat RAG over the chunk index) and B2 (three graph tools).}\label{fig:arch}
+\end{figure}
+
+\textbf{Code graph and indexes.} The ingestion module parses each Python file with the \texttt{ast} module. Nodes are directories, files, classes and functions; edges are \emph{contains}, \emph{imports}, \emph{invokes} and \emph{inherits}. Call edges are resolved statically and some use a name-based heuristic when the target is ambiguous; Table~\ref{tab:data} lists graph sizes. A layered entity index (exact id, name, BM25 over ids, BM25 over code) supports search, and a separate chunk index (BM25 and TF-IDF with rank fusion) supports the flat-RAG baseline.
+
+\textbf{Agent.} The agent is a ReAct loop~\cite{react} with a step budget of 12. At each step the model returns one JSON object containing a thought and a tool call, or a final answer. The state stores the question, visited and retrieved entities, an evidence list and a tool log. Tools are read-only and never raise into the loop; errors become observations. Malformed replies receive a corrective observation, three consecutive LLM errors end a run, and exhausting the budget is logged explicitly.
+
+\textbf{Tools.} \texttt{search\_entity}, \texttt{traverse\_graph} (typed breadth-first search with a hop limit), \texttt{retrieve\_entity}, \texttt{run\_quality}, \texttt{get\_hotspots} and \texttt{get\_risk}.
+
+\textbf{Gap-specific components and ablation switches.}
+\emph{Gap~1:} typed multi-hop traversal (A1 removes it, A2 limits it to one hop), a QA protocol prompt (A7 removes it) and a citation verifier that gives the agent one chance to revise an answer citing entities it never retrieved (A8 removes it).
+\emph{Gap~2:} \texttt{run\_quality} reports radon complexity and size, and the hotspot score for a file is $z(\mathrm{CC}) + w_\mathrm{in}\,z(\text{fan-in}) + w_\mathrm{out}\,z(\text{fan-out})$ with $z$ the standardized value. The weights were chosen from $\{0,0.25,0.5,1,2\}$ by mean nDCG@10 on the tune split only and ended at $w_\mathrm{in}=w_\mathrm{out}=0.25$ (A3 removes the tool).
+\emph{Gap~3:} \texttt{get\_risk} returns a logistic-regression probability over static, change and graph features, calibrated with Platt scaling~\cite{platt1999} on the tune split. Ablations are a metrics-only model (A4, no graph features) and no calibration (A5); A3b removes the tool.
+
+\section{Experimental Setup}
+\textbf{Data.} We use the four smallest repositories of SWE-QA~\cite{sweqa,sweqabench} by number of tracked Python files, each at the pinned commit of the benchmark (Table~\ref{tab:data}). SWE-QA-Bench is pinned at commit \texttt{c13deac7}. It has 48 questions per repository (192 in total). With seed 13, five questions per repository form a development set (20 questions) used for design decisions; the other 172 questions are the test set and were not used for tuning.
+
+\begin{table}[t]\centering\caption{Evaluation repositories at their pinned commits: tracked Python files, graph functions and edges, commits, bug-fix commits and the test window.}\label{tab:data}
+\resizebox{\columnwidth}{!}{\input{tables/data.tex}}\end{table}
+
+\textbf{History, labels and splits for Gaps 2 and 3.} We mine the git history with the git command line. A commit is a bug-fix commit if its message matches fix-related keywords. A file is positive in a window if it receives a bug-fix commit in that window. Splits are defined on commit-count fractions of each history: features come from the snapshot at 40\%, training labels from the 40--60\% window, tuning (hotspot weights and Platt scaling) on 60--75\%, and testing on 75--100\%. Vendored code (for example \texttt{requests/packages}) is excluded, because in our first run 78 of 93 ``source'' files of requests were vendored libraries. The risk model is trained pooled over the four repositories and evaluated per repository, since single-repository training sets have only 15--88 files.
+
+\textbf{Baselines.} \textbf{B0} is the same LLM without repository context. \textbf{B1} is flat RAG: the top-$k$ chunks from the hybrid BM25/TF-IDF chunk index. \textbf{B2} is a LocAgent-style agent with the three graph tools and a plain protocol, re-implemented by us; we did not run the original LocAgent code~\cite{locagentcode}, so B2 numbers are our reproduction on our data, not numbers from the base paper. \textbf{P} is the full system.
+
+\textbf{Models and settings.} Agent and judge are the same model, \texttt{gemini-flash-lite-latest}, called through the Google Gemini API (OpenAI-compatible endpoint). Phase~1 planned Claude models; we changed the model because of cost and availability. No sampling parameters were set (provider defaults) and the output cap was 8192 tokens. The step budget is 12. Because of the daily API quota of the free tier (500 requests per day per model) and repeated overload errors, the test evaluation covers \textbf{20 of the 172 test questions} (the first five test questions of each repository in id order) and \textbf{one run} per configuration instead of the three planned, so we cannot report run-to-run variance. Standard deviations in this paper are over questions. The small-model ablation A6 was not run. All LLM calls are cached on disk. The implementation uses Python 3.14, NetworkX~\cite{hagberg2008}, scikit-learn~\cite{pedregosa2011}, radon and a local BM25~\cite{robertson2009} implementation.
+
+\section{Evaluation Methodology}
+\textbf{QA.} We use the SWE-QA rubric with a single fixed judge model for all systems: five dimensions scored 0--20 each, summed to a score out of 100. SWE-QA provides no hop annotation, so we label a question multi-hop if its reference answer names entities from at least two files; this label is deterministic. We report the mean and standard deviation over runs, a paired Wilcoxon signed-rank test~\cite{wilcoxon1945} over questions, and a hand check by two members of \ph{30} answers to measure judge agreement (\ph{agreement value}). Judging with an LLM has known biases~\cite{zheng2023judge}, which we discuss in Section~\ref{sec:limits}.
+
+\textbf{Hotspots.} P@10 and nDCG@10 of each ranking against the files that receive bug-fix commits in the test window. Bootstrap standard deviations are computed over files~\cite{efron1979}. Comparisons are the lines-of-code ranking (B-LOC), complexity only, graph only, churn, and churn times complexity.
+
+\textbf{Risk.} ROC AUC, Brier score~\cite{brier1950} and ECE~\cite{naeini2015} on the test window, with a 10-bin ECE, for the static-only, metrics-only (static and change), full and uncalibrated-full models.
+
+\textbf{Base-paper comparison.} LocAgent reports localization accuracy, not QA scores, quality rankings or risk, so there are no base-paper numbers for our tasks. We therefore compare against B2, our re-implementation of its approach, on the same questions and metric (Gap~1), and against the simpler Phase~1 baselines for Gaps~2 and~3 (lines of code and the metrics-only model), all computed by us.
+
+\section{Results}
+\subsection{Gap 1: Repository question answering}
+\begin{table}[t]\centering\caption{Gap 1: SWE-QA overall score (out of 100) on 20 test questions (5 per repository), one run. $\pm$ is the standard deviation over questions. B2 finished only 5 questions (all from requests); P was not run on the test set.}\label{tab:gap1}
+\resizebox{\columnwidth}{!}{\begin{tabular}{lccccc}
+\toprule
+System & Overall & Multi-hop & Tokens/q & Tool calls/q & $n$ \\
+\midrule
+B0 plain LLM & 65.2 $\pm$ 18.4 & 68.2 ($n$=18) & 737 & -- & 20 \\
+B1 flat RAG & 54.9 $\pm$ 31.9 & 53.6 ($n$=18) & 2398 & -- & 20 \\
+B2 LocAgent-style (partial) & 41.0 $\pm$ 34.5 & 41.0 ($n$=5) & 18826 & 6.8 & 5 \\
+P (ours) & not run & not run & -- & -- & 0 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+Table~\ref{tab:gap1} shows the results that we could complete. The plain LLM (B0) scores 65.2 and the flat-RAG baseline (B1) scores 54.9 on the same 20 questions, so retrieval did not help in our setting and B0 is 10.3 points higher. With 20 questions and standard deviations of 18.4 and 31.9, the standard error of the difference is about 8 points, so we do not claim that the difference is real. Possible reasons, which we did not test, are that the model already knows these popular repositories from its training data and that BM25/TF-IDF chunks add noise. B2 finished only the five requests questions (mean 41.0; two of the five answers were empty and scored the floor value of 5), and P was not run on the test set, because the daily quota and overload errors stopped the run. \textbf{H1 could therefore not be evaluated}: we have no test measurement of P and no comparison of P with B1 or with B2 on the same questions. The 12-question development pilot in Section~\ref{sec:fail} is not a substitute, because it has one run and was used to debug the system.
+
+\subsection{Gap 2: Graph-aware quality hotspots}
+Table~\ref{tab:gap2} and Fig.~\ref{fig:gap2} show the test-window results. The hotspot ranking reaches mean P@10 of 0.850 and nDCG@10 of 0.862. The lines-of-code ranking reaches 0.875 and 0.851. The difference in P@10 is $-2.5$ points, so \textbf{H2 is not supported}: it required $+10$ points. Relative to complexity alone (0.850 / 0.848) the graph terms leave P@10 unchanged and raise nDCG@10 by 0.014. A ranking by graph terms only is clearly worse in nDCG@10 (0.767), so fan-in and fan-out are weak signals alone and the tuned weights (0.25) keep them small.
+
+The evaluation is close to saturation. The test windows are long (2016--2025 for requests, 2020--2025 for pytest), so 60--72\% of files receive a bug fix. xarray and pytest reach P@10 of 1.0 for every ranking, and requests (15 files) and flask (20 files) are too small to separate methods: the bootstrap standard deviation of P@10 is about 0.1 there. Differences of one or two files, such as the 2.5-point gap, are therefore within noise.
+
+\begin{table}[t]\centering\caption{Gap 2: P@10 per repository and mean P@10 / nDCG@10 on the test window.}\label{tab:gap2}
+\resizebox{\columnwidth}{!}{\input{tables/gap2.tex}}\end{table}
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{gap2_rankings}
+\caption{Gap 2: mean ranking quality over the four repositories.}\label{fig:gap2}\end{figure}
+
+\textbf{Explanation usefulness.} \ph{Mean rating (1--5) of the 30 hotspot explanations by two raters, with agreement; from results/gap2/explanations\_to\_rate.csv after rating.}
+
+\subsection{Gap 3: Calibrated risk}
+Table~\ref{tab:gap3} gives AUC / Brier / ECE per repository. Three findings stand out.
+
+First, \textbf{calibration helps}. The Platt-scaled full model has a lower Brier score than the uncalibrated one on all four repositories (for example 0.267 vs.\ 0.284 on requests and 0.127 vs.\ 0.131 on pytest).
+
+Second, \textbf{graph features do not help consistently}. The full model has a lower Brier score than the metrics-only model on two of four repositories (requests, 0.267 vs.\ 0.278; flask, 0.242 vs.\ 0.243) and a higher one on xarray (0.193 vs.\ 0.182) and pytest (0.127 vs.\ 0.114). Averaged over the four repositories the Brier score is 0.207 for the full model and 0.204 for the metrics-only model, and AUC is 0.744 vs.\ 0.762. The Phase~1 criterion of at least three of four repositories is therefore not met.
+
+Third, \textbf{calibration error stays high}. ECE of the full model ranges from 0.15 to 0.29 over repositories (mean 0.218), well above the 0.10 target. The likely reason is a shift in the share of positive files between the tuning and test windows. Taken together, \textbf{H3 is partially supported}: calibration improves the probabilities, but the graph features and the ECE target do not deliver.
+
+\begin{table}[t]\centering\caption{Gap 3: AUC / Brier / ECE per repository on the test period.}\label{tab:gap3}
+\resizebox{\columnwidth}{!}{\input{tables/gap3.tex}}\end{table}
+\begin{figure}[t]\centering\includegraphics[width=0.9\columnwidth]{gap3_reliability}
+\caption{Gap 3: reliability diagram on the pooled test files.}\label{fig:gap3}\end{figure}
+
+The per-file contributions of the full model show collinearity: for example fan-in has a negative contribution while the two-hop dependents count has a positive one in the same explanation. Explanations from \texttt{get\_risk} should therefore be read as a statistical estimate, not as causal advice, which matches the concern raised in~\cite{lee2025xai}.
+
+\subsection{Gap-resolution table}
+\begin{table*}[t]\centering\caption{Gap-resolution summary. Base-paper results for Gaps 2 and 3 do not exist because LocAgent gives no quality or risk output; the comparison point is the simpler baseline from Phase 1, computed by us.}\label{tab:gaps}
+\small
+\begin{tabular}{p{1.5cm}p{3.2cm}p{2.6cm}p{3.0cm}p{3.6cm}p{1.4cm}}
+\toprule
+Gap & Method / component & Metric & Base paper / baseline & Our result & Addressed? \\
+\midrule
+Gap 1 & ReAct graph agent, QA protocol, citation verifier (P) & SWE-QA overall /100 (multi-hop) & B2 (our reproduction): 41.0 on 5 questions only. B0: 65.2, B1: 54.9 on 20 questions & P was not run on the test set; not evaluated & Not (not evaluated) \\
+Gap 2 & Hotspot = $z$(CC) + 0.25 $z$(fan-in) + 0.25 $z$(fan-out) & P@10 / nDCG@10 on test window & LocAgent: no quality signal. LOC ranking: 0.875 / 0.851 & 0.850 / 0.862 ($-2.5$ pp P@10 vs.\ LOC) & Not \\
+Gap 3 & Logistic regression (static, change, graph) with Platt calibration & Brier / ECE / AUC, mean of 4 repositories & LocAgent: no risk estimate. Metrics-only model: Brier 0.204, AUC 0.762 & Brier 0.207, ECE 0.218, AUC 0.744; lower Brier on 2/4 repositories & Partially \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Ablation and Comparative Analysis}
+\textbf{Gap 1 components.} The ablations A1--A3b and A6--A8 need the full agent P on the test set, which was not completed, so we report no ablation numbers for Gap~1. The switches are implemented in \texttt{agent/factory.py} and are ready to run.
+
+\textbf{Gaps 2 and 3.} The graph-free variants are the ablations. Removing graph terms from the hotspot score (complexity only) leaves mean P@10 unchanged (0.850) and lowers nDCG@10 slightly (0.848 vs.\ 0.862). Removing graph features from the risk model (metrics only) gives a lower mean Brier score (0.204 vs.\ 0.207) and a higher mean AUC (0.762 vs.\ 0.744), and removing calibration raises the Brier score on all four repositories. Hence in our data the graph signal adds little for Gaps~2 and~3, while calibration is the one component that clearly helps.
+
+\textbf{Efficiency and reliability.} Table~\ref{tab:eff} reports tokens, latency and tool calls. We do not report dollar cost: the code has no price entry for the Gemini model and free-tier usage is not billed. The agent baseline B2 used about 8 times the tokens of B1 (18826 vs.\ 2398) and about 26 times those of B0 (737), and its latency was tens of seconds instead of a few seconds. Latency includes waiting time after rate-limit and overload errors, so it is an upper bound. In the development pilot, 7 of 12 runs of P and 6 of 12 runs of B2 used the whole 12-step budget (iteration v2), and in the test run 1 of 5 B2 runs did.
+
+\begin{table}[t]\centering\caption{Efficiency per question. B0 and B1: 20 test questions; B2: 5 test questions; P: 12 development questions (iteration v2), not test.}\label{tab:eff}
+\resizebox{\columnwidth}{!}{\begin{tabular}{lcccc}
+\toprule
+System & Tokens & Latency (s) & Tool calls & Hit step budget \\
+\midrule
+B0 & 737 & 4.6 & 0 & 0/20 \\
+B1 & 2398 & 3.3 & 0 & 0/20 \\
+B2 (test, 5 q) & 18826 & 54.5 & 6.8 & 1/5 \\
+P (dev, 12 q) & 27554 & 145.3 & 5.6 & 7/12 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Failure Analysis}\label{sec:fail}
+\textbf{Test-set failures.} Only B2 produced agent trajectories on the test set (five questions), and P was not run, so we cannot give a frequency table for the final system. From these five trajectories and the development pilot we identify three failure categories. (i) \emph{Empty finish}: the model calls the finish action with an empty answer or no evidence. This happened in 2 of 5 B2 test answers (requests-003, requests-004) and in 7 of 24 development answers in v1. (ii) \emph{Malformed tool arguments}: in requests-003 the model called \texttt{retrieve\_entity} with empty arguments three times, never read the code and ended without an answer. (iii) \emph{Budget exhaustion}: 6 of 12 B2 and 7 of 12 P development runs, and one of five B2 test runs, used all 12 steps. The likely cause of all three is the small model, which often returns an empty reply or an invalid JSON action. Possible remedies are a stronger model, native function calling instead of text JSON, schema validation with an automatic repair of tool arguments, and a plain-text fallback when the final answer is empty.
+
+\textbf{Representative cases.} \emph{Successes:} B2 on requests-000 (score 82; search, retrieve, search, retrieve, then a finish with two cited entities in four tool calls) and P on the development question flask-015 (score 99; eleven steps of search, retrieve and graph lookups ending in a grounded answer). \emph{Failures:} B2 on requests-003 (score 5; repeated \texttt{retrieve\_entity} calls with empty arguments) and B2 on requests-004 (score 5; the model searched and retrieved the relevant function but finished with an empty answer and no citations). Trajectories are in \texttt{results\_test\_v1/logs} and \texttt{logs/dev}.
+
+\textbf{Development pilot.} Before the test runs we ran B2 and P on the 12 development questions (three per repository, one run each) with \texttt{gemini-flash-lite-latest}, to check that the pipeline works and to find failures. Table~\ref{tab:pilot} shows two iterations. Because there is one run and the questions are few, the standard deviation is over questions and differences between systems are not meaningful. We report the table as evidence of iterative improvement, not as a result.
+
+\begin{table}[t]\centering\caption{Development pilot on 12 dev questions, one run. Mean overall score, standard deviation over questions, number of answers at the floor score (5/100), and mean tokens, tool calls and latency per question.}\label{tab:pilot}
+\resizebox{\columnwidth}{!}{\begin{tabular}{llcccccc}
+\toprule
+Iteration & System & Score & Floor & Tokens & Tools & Latency (s) \\
+\midrule
+v1 & B2 & 53.3 $\pm$ 39.0 & 4/12 & 22972 & 5.6 & 43.2 \\
+v1 & P & 51.3 $\pm$ 39.9 & 5/12 & 21071 & 4.9 & 47.1 \\
+v2 & B2 & 52.4 $\pm$ 38.3 & 4/12 & 27598 & 6.0 & 30.2 \\
+v2 & P & 56.1 $\pm$ 37.8 & 4/12 & 27554 & 5.6 & 145.3 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+In iteration v1, 9 of the 24 answers scored the floor value of 5 out of 100. In 7 of them the answer was empty, in one the budget ran out, and in the remaining one the answer was a one-line non-answer. Inspecting the trajectories showed the cause: the model often returned an empty completion, and each empty reply used one of the 12 agent steps (for example one question had 11 invalid replies in 12 steps). In iteration v2 we added step-free retries of empty replies and stopped the disk cache from storing empty completions. The retries did not help, because the model returned an empty reply to the same first prompt every time and answered only after the corrective message; the floor count stayed at 8 of 24 and one run of P ended after three consecutive LLM errors. A third iteration therefore sends the corrective message with the retry; on the first development question of each repository (four questions, one run), answers at the floor score fell from 3 of 4 in v1 to 1 of 4 and the mean score of P rose from 26.8 to 65.0. The two questions that changed (requests-002 and xarray-003) went from 5 to 82 and 81; the other two were replayed from the cache. The remaining floor answer is a separate failure: the model calls the finish action with an empty answer and no evidence, and the verifier rejects it. These failures come from the model, not from the repository content, so they are reported separately from the test-set categories. On the development set, 11 of the 12 questions meet our multi-hop definition, so this label hardly discriminates there.
+
+\textbf{Other issues found during development.} The development log (\texttt{docs/devlog.md}) records failures found and fixed before the final runs. The Phase~1 code imported modules that did not exist, so the pipeline could not run; the first Gap~2 run counted 78 vendored library files among the 93 ``source'' files of requests, which we found by inspecting the file list and fixed by excluding vendored code (mean P@10 difference to the LOC ranking moved from $+5.0$ to $-2.5$ points; both runs are kept); and a missing API key produced a stack trace and would have logged one failed row per question, so credential errors now stop the run with one message.
+
+\section{Limitations and Threats to Validity}\label{sec:limits}
+\textbf{Saturated evaluation (Gaps 2, 3).} The long test windows make most files positive, so P@10 is saturated for xarray and pytest and noisy for requests and flask; the 2.5-point difference is smaller than the bootstrap standard deviation (about 0.1). A fixed six-month window and function-level units would be a better test. We did not change the design after seeing test results, to avoid tuning on the test set, so this remains future work.
+
+\textbf{Label noise.} Bug-fix labels come from commit-message keywords. \ph{Noise rate from the manual check of 50 sampled commits, results/label\_noise/.}
+
+\textbf{Static analysis.} The AST graph misses dynamic calls, decorators and runtime imports. A large share of call edges comes from a name-based heuristic (17.7\% for requests and 56.2\% for flask), so some edges may be wrong, and many calls remain unresolved.
+
+\textbf{Small populations.} requests and flask have 15 and 20 test files, so per-repository metrics are unstable. The risk model is trained pooled over repositories and may not transfer to a new project.
+
+\textbf{Collinear features.} Risk explanations are affected by correlated graph features and should not be read as causal.
+
+\textbf{LLM and judge.} All QA results use one small model (\texttt{gemini-flash-lite-latest}) as both agent and judge, and an LLM judge can favor answers of its own model family~\cite{zheng2023judge}. Judge agreement with humans: \ph{agreement value from the hand check of 30 answers}. Only 20 of 172 test questions and a single run were evaluated, so confidence intervals are wide and run-to-run variance is unknown. The model differs from the Claude models planned in Phase~1 and from the models in related work, so our absolute scores are not comparable with other papers.
+We built SE-INTEL Lite, a graph-grounded ReAct agent for repository QA that also exposes quality hotspots and calibrated defect risk. For Gap~1 the evaluation is incomplete: on 20 test questions and one run, flat retrieval (54.9) did not beat the plain LLM (65.2) and the full agent was not evaluated on the test set, so we cannot claim a benefit of graph traversal. For Gap~2 the graph-aware hotspot ranking did not beat the lines-of-code ranking on P@10 (0.850 vs.\ 0.875), and for Gap~3 calibration reduced the Brier score on every repository while graph features helped on only two of four, with ECE staying above our target. We see these as informative partial results: on long, saturated test windows, graph centrality adds little over complexity and churn. Future work includes fixed short label windows, function-level units, pruning correlated graph features, and a larger set of repositories.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}
