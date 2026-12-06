@@ -1,0 +1,65 @@
+{
+  "config": {
+    "name": "B1",
+    "kind": "rag",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "flask-004",
+  "question": "What is the dependency chain in the test function that verifies subdomain routing through configuration, route registration, and request context creation?",
+  "reference": "The dependency chain in the test function that verifies subdomain routing works as follows:\n\n1. Application-level subdomain matching configuration: The test creates a Flask application with `subdomain_matching=True` (line 118 in `test_testing.py`). This enables subdomain-aware routing in the application's URL adapter creation (see `create_url_adapter` in `app.py` line 425).\n\n2. Blueprint registration with subdomain: When a Blueprint is created with a `subdomain` parameter (line 123: `flask.Blueprint(\"company\", __name__, subdomain=\"xxx\")`), this subdomain is stored in the Blueprint instance. During registration via `app.register_blueprint(bp)` (line 129), the `BlueprintSetupState` class (in `sansio/blueprints.py` lines 64-70) captures the subdomain from either the registration options or the blueprint's own subdomain attribute. This subdomain is then passed to `add_url_rule` (line 103 in `sansio/blueprints.py`), which sets it as an option when registering URL rules with the application.\n\n3. Request context creation with subdomain: When `app.test_request_context(\"/\", subdomain=\"xxx\")` is called (line 131), it creates a `RequestContext` that includes the subdomain in the WSGI environment. The `test_request_context` method (defined in `app.py` line 1423) accepts a `subdomain` parameter that is passed to Werkzeug's `EnvironBuilder`, which constructs the request environment with the appropriate `SERVER_NAME` including the subdomain.\n\n4. URL adapter creation and route matching: During `RequestContext` initialization (in `ctx.py` line 323), `app.create_url_adapter(self.request)` is called. The URL adapter uses the request's subdomain information to match routes. When a route matches, Werkzeug's routing system sets `request.blueprint` to the name of the blueprint that owns the matched route (verified in line 135: `assert ctx.request.blueprint == bp.name`).\n\n5. URL resolution consistency: The `url_for` function (in `helpers.py` line 188) and the application's `url_for` method (in `sansio/app.py`) use the current request context's blueprint information and subdomain to build URLs consistently. The `request.blueprints` property (in `wrappers.py` lines 180-195) provides access to the blueprint hierarchy, which is used during URL building to inject appropriate defaults and ensure the subdomain is included in generated URLs.\n\nThe dependency ensures that:\n- The application must have `subdomain_matching=True` for subdomain routing to work.\n- Blueprints must be registered with their subdomain information stored in the URL rules.\n- Request contexts must be created with matching subdomain parameters.\n- URL resolution uses the request context's blueprint and subdomain information to generate consistent URLs.\n\nThis chain ensures that URL resolution remains consistent whether using `test_request_context` directly or through the test client, as both create request contexts with the same subdomain information that matches the registered blueprint's subdomain constraint.",
+  "system": "B1",
+  "repo": "flask",
+  "answer": "Based on the provided repository code chunks, there is no implementation of a test function that verifies subdomain routing through configuration, route registration, and request context creation. \n\nHowever, related pieces of infrastructure involved in these concepts can be found in:\n* `src/flask/sansio/blueprints.py:BlueprintSetupState.__init__` (handles `subdomain` options during blueprint setup)\n* `src/flask/sansio/scaffold.py:Scaffold.add_url_rule` (handles route/URL rule registration)\n* `src/flask/testing.py:FlaskClient.session_transaction` (demonstrates request context creation and testing setup)",
+  "evidence": [
+    "src/flask/sansio/blueprints.py:BlueprintSetupState.__init__",
+    "src/flask/sansio/blueprints.py:Blueprint.record_once",
+    "src/flask/ctx.py:copy_current_request_context",
+    "src/flask/app.py:Flask.do_teardown_request",
+    "src/flask/testing.py:FlaskClient.session_transaction",
+    "src/flask/app.py:Flask.update_template_context",
+    "src/flask/sansio/scaffold.py:Scaffold.add_url_rule",
+    "src/flask/app.py:Flask.raise_routing_exception"
+  ],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 2864,
+  "output_tokens": 141,
+  "latency_s": 2.6203720569610596,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "retrieved": [
+        "src/flask/sansio/blueprints.py:BlueprintSetupState.__init__",
+        "src/flask/sansio/blueprints.py:Blueprint.record_once",
+        "src/flask/ctx.py:copy_current_request_context",
+        "src/flask/app.py:Flask.do_teardown_request",
+        "src/flask/testing.py:FlaskClient.session_transaction",
+        "src/flask/app.py:Flask.update_template_context",
+        "src/flask/sansio/scaffold.py:Scaffold.add_url_rule",
+        "src/flask/app.py:Flask.raise_routing_exception"
+      ]
+    }
+  ],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 2,
+    "completeness": 1,
+    "relevance": 5,
+    "clarity": 12,
+    "reasoning": 2,
+    "overall": 22,
+    "judge_tokens": 2118
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "config": {
+    "name": "B1",
+    "kind": "rag",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "flask-001",
+  "question": "What is the purpose of the registration tracking flag in the blueprint collection class that prevents setup methods from being called after the blueprint has been registered once?",
+  "reference": "The registration tracking flag serves to enforce a critical constraint: once a blueprint has been registered with an application at least once, no setup methods can be called on that blueprint. This prevents inconsistent state propagation that would occur if routes, error handlers, or other blueprint configuration were added after the blueprint's deferred functions had already been executed during registration.\n\nThe flag is implemented as a class-level attribute `_got_registered_once` in the `Blueprint` class (defined in `src/flask/sansio/blueprints.py` at line 172), initialized to `False`. When the `register()` method is called (line 273), it sets this flag to `True` at line 320, immediately after adding the blueprint to the application's blueprints dictionary.\n\nAll setup methods in the Blueprint class (such as `add_url_rule`, `record`, `register_blueprint`, `before_app_request`, `app_errorhandler`, etc.) are decorated with `@setupmethod` (defined in `src/flask/sansio/scaffold.py` at line 42). This decorator wraps each method to call `_check_setup_finished()` before execution. The `_check_setup_finished()` method (lines 213-221 in `blueprints.py`) checks if `_got_registered_once` is `True`, and if so, raises an `AssertionError` with a message explaining that the setup method can no longer be called because the blueprint has already been registered and changes would not be applied consistently.\n\nThis mechanism reconciles the deferred registration pattern (where blueprint operations are recorded as deferred functions in `self.deferred_functions` and executed later during registration) with the requirement that all blueprint configuration must be complete before registration. Once a blueprint is registered, its deferred functions are executed (line 334-335), and any subsequent modifications would create inconsistent state because those changes wouldn't be included in the already-executed deferred function list.\n\nThe flag ensures that blueprint setup is atomic and complete before registration, preventing scenarios where some routes or handlers might be registered while others added later would be missed, which would lead to unpredictable application behavior.",
+  "system": "B1",
+  "repo": "flask",
+  "answer": "Based on the provided code, the registration tracking flag `_got_registered_once` prevents setup methods from being called after the blueprint has already been registered at least once. \n\nAccording to `src/flask/sansio/blueprints.py:Blueprint._check_setup_finished`, this ensures that any changes made via setup methods will not be applied inconsistently after registration, raising an `AssertionError` if a setup method is called after the blueprint has already been registered.",
+  "evidence": [
+    "src/flask/sansio/blueprints.py:Blueprint.record_once",
+    "src/flask/sansio/blueprints.py:Blueprint",
+    "src/flask/sansio/blueprints.py:Blueprint._check_setup_finished",
+    "src/flask/wrappers.py:Request.blueprint",
+    "src/flask/sansio/blueprints.py:Blueprint.make_setup_state",
+    "src/flask/sansio/blueprints.py:Blueprint.register",
+    "src/flask/sansio/blueprints.py:Blueprint.record",
+    "src/flask/sansio/blueprints.py:BlueprintSetupState"
+  ],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 1684,
+  "output_tokens": 98,
+  "latency_s": 18.372029781341553,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "retrieved": [
+        "src/flask/sansio/blueprints.py:Blueprint.record_once",
+        "src/flask/sansio/blueprints.py:Blueprint",
+        "src/flask/sansio/blueprints.py:Blueprint._check_setup_finished",
+        "src/flask/wrappers.py:Request.blueprint",
+        "src/flask/sansio/blueprints.py:Blueprint.make_setup_state",
+        "src/flask/sansio/blueprints.py:Blueprint.register",
+        "src/flask/sansio/blueprints.py:Blueprint.record",
+        "src/flask/sansio/blueprints.py:BlueprintSetupState"
+      ]
+    }
+  ],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 15,
+    "completeness": 8,
+    "relevance": 18,
+    "clarity": 16,
+    "reasoning": 12,
+    "overall": 69,
+    "judge_tokens": 1843
+  }
+}

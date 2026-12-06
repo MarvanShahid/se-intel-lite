@@ -1,0 +1,159 @@
+{
+  "config": {
+    "name": "P",
+    "kind": "agent",
+    "tools": [
+      "search_entity",
+      "traverse_graph",
+      "retrieve_entity",
+      "run_quality",
+      "get_hotspots",
+      "get_risk"
+    ],
+    "max_hops": 3,
+    "qa_prompt": true,
+    "verify_citations": true,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "pytest-008",
+  "question": "What external dependencies and context must be available for TestEvaluation test methods to correctly evaluate skipif conditions that reference module attributes like os.sep?",
+  "reference": "For the test class that validates conditional skip marker evaluation to correctly evaluate conditions referencing module attributes, the following external dependencies and context must be available:\n\n1. **Standard library modules in the evaluation namespace**: The evaluation function (`evaluate_condition` in `src/_pytest/skipping.py`) automatically provides `os`, `sys`, and `platform` modules in the globals dictionary used for `eval()` (lines 100-102). These are imported at the module level in `skipping.py`, so they must be available as standard library modules.\n\n2. **Test item configuration object**: The `item.config` object must be available and accessible, as it's included in the evaluation namespace (line 103) and passed to the `pytest_markeval_namespace` hook (line 106). This requires the test item to be properly collected and have a valid configuration.\n\n3. **Module globals from the test module**: If the test item has an `obj` attribute (which it does for function-based test items), the `item.obj.__globals__` dictionary is merged into the evaluation namespace (lines 113-114). This provides access to:\n   - Any module-level imports in the test file (e.g., if the test module imports `os`, it's available via `item.obj.__globals__`)\n   - Any module-level variables defined in the test module\n   - Any modules that were imported at the module level in the test file\n\n4. **Hook-provided namespace dictionaries**: Any dictionaries returned by implementations of the `pytest_markeval_namespace()` hook are merged into the evaluation namespace (lines 105-112). This hook can be implemented in conftest.py files to provide additional context that may be expensive or impossible to obtain during collection time.\n\n5. **Python's eval() execution environment**: The condition strings are compiled and evaluated using Python's `eval()` function (lines 117-118), which requires:\n   - Valid Python syntax in the condition string\n   - All referenced names to be available in the provided globals dictionary\n   - The referenced modules (like `os`) to be importable and have the expected attributes\n\nFor the specific case of `os.sep`:\n- The `os` module is automatically provided in the base globals dictionary, so `os.sep` is accessible without any additional imports in the test module\n- However, if a condition references other module attributes (e.g., `mymodule.someattr`), that module must either be:\n  - Imported at the module level in the test file (making it available via `item.obj.__globals__`)\n  - Provided via a `pytest_markeval_namespace()` hook implementation\n  - Or the module must be importable when the condition is evaluated\n\nThe evaluation happens during test setup (via `pytest_runtest_setup` hook at line 243-246 in `skipping.py`), so all these dependencies must be available at that point in the test execution lifecycle.",
+  "system": "P",
+  "repo": "pytest",
+  "answer": "To correctly evaluate skipif conditions that reference module attributes like os.sep, `src/_pytest/skipping.py:evaluate_condition` provides a specific set of built-in global variables and context when running string-based conditions. Specifically, the external dependencies and context made available are:\n1. Built-in modules: `os`, `sys`, and `platform` are explicitly included in the evaluation `globals_` dictionary (with `os` providing attributes like `os.sep`).\n2. Pytest configuration: `config` (`item.config`) is included in the globals.\n3. Custom namespace extensions: Dictionaries returned by hook implementations of `pytest_markeval_namespace(config=item.config)` are merged into the evaluation globals.\n4. Item object globals: If `item` has an `obj` attribute, its module globals (`item.obj.__globals__`) are also added to the evaluation environment.",
+  "evidence": [
+    "src/_pytest/skipping.py:evaluate_condition",
+    "testing/test_skipping.py:TestEvaluation.test_skipif_markeval_namespace"
+  ],
+  "tool_calls": 6,
+  "steps": 6,
+  "input_tokens": 16899,
+  "output_tokens": 354,
+  "latency_s": 2.2375385761260986,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 1
+    },
+    {
+      "step": 1,
+      "thought": "Search for TestEvaluation or related test evaluation classes handling skipif conditions referencing module attributes.",
+      "tool": "search_entity",
+      "args": {
+        "query": "TestEvaluation"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'TestEvaluation':\n- [class] testing/test_skipping.py:TestEvaluation (L15-295)  class TestEvaluation:  <exact_name>\n- [function] testing/test_skipping.py:TestEvaluation.test_no_marker (L16-19)  def test_no_marker(self, pytester: Pytester) -> None:  <bm25_id>\n- [function] testing/",
+      "state": {
+        "visited": 8,
+        "retrieved": 0
+      }
+    },
+    {
+      "step": 2,
+      "thought": "Retrieve code for testing/test_skipping.py:TestEvaluation.test_skipif_markeval_namespace to see how `os.sep` or namespaces are used and what context/dependencies are expected.",
+      "tool": "retrieve_entity",
+      "args": {
+        "entities": [
+          "testing/test_skipping.py:TestEvaluation.test_skipif_markeval_namespace"
+        ]
+      },
+      "ok": true,
+      "n_entities": 1,
+      "obs_preview": "## testing/test_skipping.py:TestEvaluation.test_skipif_markeval_namespace (function, L161-186)\n  161      def test_skipif_markeval_namespace(self, pytester: Pytester) -> None:\n  162          pytester.makeconftest(\n  163              \"\"\"\n  164              import pytest\n  165  \n  166              def",
+      "state": {
+        "visited": 8,
+        "retrieved": 1
+      }
+    },
+    {
+      "step": 3,
+      "thought": "Search for tests mentioning os or os.sep in testing/test_skipping.py",
+      "tool": "search_entity",
+      "args": {},
+      "ok": false,
+      "n_entities": 0,
+      "obs_preview": "ERROR: bad arguments for search_entity: GraphTools.search_entity() missing 1 required positional argument: 'query'",
+      "state": {
+        "visited": 8,
+        "retrieved": 1
+      }
+    },
+    {
+      "step": 4,
+      "thought": "Search for tests mentioning os.sep in testing/test_skipping.py",
+      "tool": "search_entity",
+      "args": {
+        "query": "os.sep"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'os.sep':\n- [function] testing/conftest.py:tw_mock.TWMock.sep (L105-106)  def sep(self, sep, line=None):  <exact_name>\n- [function] src/_pytest/_io/terminalwriter.py:TerminalWriter.sep (L117-152)  def sep(  <exact_name>\n- [function] testing/test_pathlib.py:test_scandir_handles_o",
+      "state": {
+        "visited": 16,
+        "retrieved": 1
+      }
+    },
+    {
+      "step": 5,
+      "thought": "Let's search for `skipif` evaluation mechanism or namespace evaluation in src/_pytest/skipping.py or similar to understand how module attributes like os.sep can be referenced in skipif conditions.",
+      "tool": "search_entity",
+      "args": {
+        "query": "evaluate",
+        "entity_type": "function"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'evaluate':\n- [function] testing/test_mark_expression.py:evaluate (L13-14)  def evaluate(input: str, matcher: Callable[[str], bool]) -> bool:  <exact_name>\n- [function] src/_pytest/mark/expression.py:Expression.evaluate (L321-331)  def evaluate(self, matcher: MatcherCall) -> boo",
+      "state": {
+        "visited": 24,
+        "retrieved": 1
+      }
+    },
+    {
+      "step": 6,
+      "thought": "Let's retrieve `src/_pytest/skipping.py:evaluate_condition` to see how conditions are evaluated and what context/namespace/dependencies are provided.",
+      "tool": "retrieve_entity",
+      "args": {
+        "entities": [
+          "src/_pytest/skipping.py:evaluate_condition"
+        ]
+      },
+      "ok": true,
+      "n_entities": 1,
+      "obs_preview": "## src/_pytest/skipping.py:evaluate_condition (function, L88-158)\n   88  def evaluate_condition(item: Item, mark: Mark, condition: object) -> tuple[bool, str]:\n   89      \"\"\"Evaluate a single skipif/xfail condition.\n   90  \n   91      If an old-style string condition is given, it is eval()'d, otherw",
+      "state": {
+        "visited": 24,
+        "retrieved": 2
+      }
+    },
+    {
+      "step": 6,
+      "action": "finish",
+      "thought": "We have fully inspected evaluate_condition in src/_pytest/skipping.py which explains how skipif string conditions referencing module attributes like os.sep are evaluated.",
+      "n_cited": 1,
+      "verification": "passed"
+    }
+  ],
+  "revisions": 0,
+  "cited": 1,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 19,
+    "completeness": 16,
+    "relevance": 20,
+    "clarity": 19,
+    "reasoning": 18,
+    "overall": 92,
+    "judge_tokens": 2136
+  }
+}

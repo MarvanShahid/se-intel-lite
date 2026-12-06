@@ -1,0 +1,65 @@
+{
+  "config": {
+    "name": "B1",
+    "kind": "rag",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "flask-002",
+  "question": "What is the modular component registration architecture that separates static asset serving from the main application framework while preserving consistent caching behavior across both components?",
+  "reference": "The modular component registration architecture (Blueprint) decouples static asset serving from the main application framework (Flask) while preserving consistent caching behavior.\n\n**Decoupling mechanism:**\nBoth the core application class (`Flask`) and the component class (`Blueprint`) implement their own `send_static_file()` method. As noted in the code comments (lines 88-89 in `blueprints.py` and 314-315 in `app.py`), these are duplicates of the same method. Each can serve static files from its own `static_folder`, allowing components to manage static assets independently of the core application.\n\n**Consistency mechanism:**\nBoth implementations use the same `get_send_file_max_age()` method pattern to determine cache control headers. In `Blueprint.send_static_file()` (lines 97-99 in `blueprints.py`), the code explicitly calls `self.get_send_file_max_age(filename)` before serving the file. The comment states: \"send_file only knows to call get_send_file_max_age on the app, call it here so it works for blueprints too.\"\n\nBoth `Flask.get_send_file_max_age()` (lines 281-306 in `app.py`) and `Blueprint.get_send_file_max_age()` (lines 55-80 in `blueprints.py`) read from the same configuration value `SEND_FILE_MAX_AGE_DEFAULT` via `current_app.config`, ensuring consistent cache control behavior regardless of whether static files are served by the core application or by a registered component.\n\nThis architecture allows components to have independent static file folders (as shown in the documentation at `docs/blueprints.rst` lines 194-217) while maintaining uniform cache control behavior through the shared `get_send_file_max_age()` pattern, as verified in the test cases (`tests/test_blueprints.py` lines 194-244).",
+  "system": "B1",
+  "repo": "flask",
+  "answer": "Based on the provided repository chunks, the modular component registration architecture is built around **Blueprints** and common scaffold behaviors. \n\n* **`src/flask/sansio/blueprints.py:Blueprint`**: Represents a collection of routes and app-related functions (such as static folders and templates) that can be defined independently and registered on a real application later using methods like `Blueprint.register` and `Blueprint.record_once`.\n* **`src/flask/sansio/scaffold.py:Scaffold`**: Shares common behavior between `Flask` and `Blueprint` objects, including handling things like static folders (`static_folder`, `static_url_path`) and template folders.\n* **`src/flask/sansio/blueprints.py:BlueprintSetupState`**: Manages the state when a blueprint is registered with an application, handling options such as URL prefixes, subdomains, and registration uniqueness (`first_registration`).\n\n*(Note: The provided code chunks do not contain details regarding caching behavior.)*",
+  "evidence": [
+    "src/flask/sansio/app.py:App.name",
+    "src/flask/sansio/scaffold.py:Scaffold",
+    "examples/tutorial/flaskr/__init__.py:create_app",
+    "src/flask/sansio/blueprints.py:Blueprint",
+    "src/flask/sansio/blueprints.py:Blueprint.register",
+    "src/flask/sansio/blueprints.py:BlueprintSetupState.__init__",
+    "src/flask/sansio/blueprints.py:Blueprint.record_once",
+    "examples/tutorial/tests/test_auth.py:test_register"
+  ],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 2429,
+  "output_tokens": 214,
+  "latency_s": 2.642040729522705,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "retrieved": [
+        "src/flask/sansio/app.py:App.name",
+        "src/flask/sansio/scaffold.py:Scaffold",
+        "examples/tutorial/flaskr/__init__.py:create_app",
+        "src/flask/sansio/blueprints.py:Blueprint",
+        "src/flask/sansio/blueprints.py:Blueprint.register",
+        "src/flask/sansio/blueprints.py:BlueprintSetupState.__init__",
+        "src/flask/sansio/blueprints.py:Blueprint.record_once",
+        "examples/tutorial/tests/test_auth.py:test_register"
+      ]
+    }
+  ],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 8,
+    "completeness": 5,
+    "relevance": 12,
+    "clarity": 14,
+    "reasoning": 8,
+    "overall": 47,
+    "judge_tokens": 1928
+  }
+}

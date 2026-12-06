@@ -1,0 +1,43 @@
+{
+  "config": {
+    "name": "B0",
+    "kind": "plain",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "requests-004",
+  "question": "What is the architectural distinction in the TestGuessJSONUTF class between BOM-based encoding detection and raw byte-pattern detection that ensures correct UTF variant identification across the utility layer?",
+  "reference": "The architectural distinction in the test class that validates UTF encoding detection for JSON data (`TestGuessJSONUTF` in `tests/test_utils.py`) between the detection method that checks for byte order marks and the detection method that analyzes null byte patterns is a priority-based two-stage detection system that ensures correct UTF variant identification.\n\n**BOM-based detection (first stage, takes precedence):**\n- Implemented in `guess_json_utf` (lines 955-960 in `src/requests/utils.py`)\n- Checks for BOM markers at the start of the data sample (first 2-4 bytes)\n- Returns generic encoding names when BOM is present: \"utf-16\" or \"utf-32\" (not specific endianness variants)\n- Validated by `test_guess_by_bom` (lines 425-427), which encodes data with `\\ufeff{}` and expects generic encoding names\n\n**Raw byte-pattern detection (fallback stage):**\n- Implemented in `guess_json_utf` (lines 961-976 in `src/requests/utils.py`)\n- Only executes when no BOM is detected\n- Analyzes null byte patterns in the first 4 bytes by counting nulls and checking their positions\n- Can detect specific endianness variants: \"utf-16-be\", \"utf-16-le\", \"utf-32-be\", \"utf-32-le\"\n- Validated by `test_encoded` (lines 409-411), which encodes data without BOM and expects exact encoding names including endianness\n\n**The architectural distinction:**\n1. **Priority/Order**: BOM detection executes first and takes precedence; byte-pattern detection is a fallback\n2. **Return value specificity**: BOM detection returns generic encoding names, while byte-pattern detection returns specific endianness variants\n3. **Detection strategy**: BOM detection relies on explicit markers, while byte-pattern detection uses structural analysis of null byte distribution\n\nThis two-stage approach ensures correct UTF variant identification: when a BOM is present, it provides definitive encoding information; when absent, the byte-pattern analysis can still determine the encoding variant by examining the data structure, which is critical for JSON parsing in the utility layer (used in `models.py` line 962 for response JSON decoding).",
+  "system": "B0",
+  "repo": "requests",
+  "answer": "Based on the `requests` repository, the `TestGuessJSONUTF` class (located in `tests/test_requests.py`) tests the `guess_json_utf` utility function (found in `requests.utils`). \n\nThe architectural distinction between **BOM-based encoding detection** and **raw byte-pattern detection** within this utility layer reflects the hierarchical strategy defined by RFC 4627 for determining JSON text encoding:\n\n1. **BOM-based Encoding Detection (The Explicit Layer):**\n   * **Mechanism:** Checks the beginning of the byte stream for specific Byte Order Marks (BOMs) such as UTF-8 (`b'\\xef\\xbb\\xbf'`), UTF-32 (Big/Little Endian), and UTF-16 (Big/Little Endian).\n   * **Architectural Role:** This is treated as a definitive, high-priority signal. If a BOM is present, it explicitly overrides heuristic pattern matching because a BOM is an authoritative declaration of the encoding by the creator of the byte stream.\n\n2. **Raw Byte-Pattern Detection (The Heuristic Layer):**\n   * **Mechanism:** If no BOM is present, the function analyzes the null-byte spacing patterns characteristic of fixed-width encodings (UTF-32 and UTF-16) versus variable-width encodings (UTF-8). For instance, it inspects the distribution of null bytes (`\\x00`) at specific intervals (every 2nd or 4th byte) to distinguish between UTF-32BE, UTF-32LE, UTF-16BE, and UTF-16LE.\n   * **Architectural Role:** This serves as a fallback mechanism for payloads lacking a BOM. It relies on structural invariants of JSON (which heavily features ASCII characters like `{`, `\"`, and `:`, represented with null padding in wide Unicode encodings).\n\n### Key Files and Components:\n* **Test Class:** `TestGuessJSONUTF` in `tests/test_requests.py`\n* **Utility Function:** `guess_json_utf(data)` in `requests/utils.py`",
+  "evidence": [],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 76,
+  "output_tokens": 448,
+  "latency_s": 2.371530294418335,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 13,
+    "completeness": 12,
+    "relevance": 16,
+    "clarity": 18,
+    "reasoning": 14,
+    "overall": 73,
+    "judge_tokens": 2250
+  }
+}

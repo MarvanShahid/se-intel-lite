@@ -1,0 +1,43 @@
+{
+  "config": {
+    "name": "B0",
+    "kind": "plain",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "requests-005",
+  "question": "What are the critical environmental prerequisites for the TestRequests test methods that involve SSL/TLS operations to execute without failures, and how do these methods depend on external system resources?",
+  "reference": "The critical environmental prerequisites for test methods that perform secure HTTP operations in the requests library test suite are:\n\n**1. External test server dependencies:**\n- **pytest-httpbin** (version 2.1.0): Provides `httpbin` and `httpbin_secure` fixtures that start local HTTP and HTTPS test servers. These fixtures are used by tests like `test_pyopenssl_redirect`, `test_invalid_ca_certificate_path`, `test_invalid_ssl_certificate_files`, and `test_certificate_failure` (lines 956-1058 in `tests/test_requests.py`).\n- **trustme library**: Required for the `nosan_server` fixture (defined in `tests/conftest.py` lines 36-58), which creates a local HTTPS server with a certificate that has only a commonName (no subjectAltName). This fixture is used by `test_https_warnings` (line 1026).\n\n**2. Certificate file dependencies:**\nTests require pre-generated certificate files in the `tests/certs/` directory:\n- **Expired certificates**: `tests/certs/expired/server/server.pem` and `server.key` for server certificates, and `tests/certs/expired/ca/ca.crt` for the certificate authority (used in `test_different_connection_pool_for_tls_settings_verify_True` and related tests, lines 2874-2936).\n- **Valid certificates**: `tests/certs/valid/server/server.pem`, `server.key`, and `tests/certs/valid/ca/ca.crt` (used in `test_different_connection_pool_for_tls_settings_verify_bundle_unexpired_cert`, line 2938).\n- **Mutual TLS certificates**: `tests/certs/mtls/client/client.pem` and `client.key` (used in `test_different_connection_pool_for_mtls_settings`, line 2970).\n\n**3. SSL/TLS library support:**\nTests check for SSL support via runtime flags:\n- **HAS_MODERN_SSL**: Indicates Python's `ssl` module has `SSLContext` (Python 3.4+). Checked at lines 67-73.\n- **HAS_PYOPENSSL**: Indicates pyOpenSSL is available (checked at lines 75-79). Some tests like `test_https_warnings` (line 1029) conditionally behave differently based on these flags.\n\n**4. Local network resources:**\n- **TLSServer class** (`tests/testserver/server.py` lines 138-177): Creates local TLS-enabled test servers that bind to `localhost` on dynamically assigned ports. Tests like `test_different_connection_pool_for_tls_settings_verify_True` (line 2885) instantiate this server, which requires:\n  - Available localhost ports\n  - Ability to bind sockets\n  - Threading support for concurrent server operation\n\n**5. File system access:**\nTests need read access to certificate files and the ability to create temporary directories (via `tmp_path_factory` in the `nosan_server` fixture).\n\n**6. Python standard library modules:**\n- `ssl` module for SSL/TLS context creation\n- `threading` for concurrent server operation\n- `socket` for network operations\n- `select` for socket readiness checking (in `TLSServer`)\n\nThese prerequisites ensure tests can create local HTTPS servers, validate certificate handling, test SSL verification scenarios, and exercise mutual TLS authentication without depending on external internet services.",
+  "system": "B0",
+  "repo": "requests",
+  "answer": "Based on the `requests` repository, tests involving SSL/TLS operations (typically found in test suites like `TestRequests` or within modules testing adapters and sessions with HTTPS) rely on several critical environmental prerequisites and external system resources to execute without failures.\n\nHere is a breakdown of what these prerequisites and dependencies are, along with the relevant files and mechanisms:\n\n### 1. Critical Environmental Prerequisites\n\n*   **Local Test Server (HTTPBin):**\n    *   Many SSL/TLS tests in `requests` do not actually hit the live internet; instead, they depend on a local instance of **HTTPBin** running over HTTPS. \n    *   **Relevant File:** `tests/test_requests.py` and `tests/conftest.py` (or similar test setup fixtures).\n    *   **Prerequisite:** The environment must be able to spin up or connect to a local HTTPBin server configured with SSL certificates. If the test runner environment blocks local port binding or loopback traffic, these tests will fail.\n\n*   **Valid SSL Certificates (Trust Store / CA Bundles):**\n    *   Tests that verify secure connections depend on a known certificate authority (CA) bundle. \n    *   **Relevant Files/Modules:** `requests/certs.py` (which points to `certifi`) and `tests/test_requests.py`.\n    *   **Prerequisite:** The `certifi` package must be installed and accessible, providing the Mozilla CA bundle. If a test uses a self-signed certificate for the local test server, the test configuration must explicitly point `verify` to the custom test CA certificate rather than the default system store.\n\n*   **OpenSSL / Cryptography Library Support:**\n    *   `requests` relies on `urllib3`, which in turn relies on Python's built-in `ssl` module (backed by OpenSSL) and sometimes `cryptography`/`pyOpenSSL` depending on the environment and dependencies installed.\n    *   **Prerequisite:** The underlying Python interpreter must have been compiled with a robust version of OpenSSL that supports modern TLS protocols (TLS 1.2, TLS 1.3). Restricted Python builds lacking proper SSL support will cause these tests to error out immediately.\n\n### 2. Dependency on External System Resources\n\n*   **Network Loopback Interface (`127.0.0.1` / `localhost`):**\n    *   SSL/TLS tests heavily depend on the local network stack to establish loopback TCP connections between the test client and the local HTTPS test server. Network isolation settings in the container or OS that restrict loopback communication will cause these tests to fail.\n\n*   **System Time (Clock Synchronization):**\n    *   TLS certificate validation relies heavily on checking `notBefore` and `notAfter` dates against the system clock. If the host running the test suite has an incorrect system date/time, SSL handshakes will fail with certificate expiration or \"not yet valid\" errors.\n\n*   **Entropy / Random Number Generation:**\n    *   The underlying TLS handshake requires a secure source of randomness from the operating system (`/dev/urandom` on Unix-like systems, or CryptGenRandom/BCrypt on Windows) to generate cryptographic keys and nonces. Environments lacking sufficient entropy might hang or fail during the SSL handshake phase.",
+  "evidence": [],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 75,
+  "output_tokens": 697,
+  "latency_s": 3.6076321601867676,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 11,
+    "completeness": 9,
+    "relevance": 15,
+    "clarity": 16,
+    "reasoning": 11,
+    "overall": 62,
+    "judge_tokens": 2787
+  }
+}

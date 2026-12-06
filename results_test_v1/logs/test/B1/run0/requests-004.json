@@ -1,0 +1,65 @@
+{
+  "config": {
+    "name": "B1",
+    "kind": "rag",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "requests-004",
+  "question": "What is the architectural distinction in the TestGuessJSONUTF class between BOM-based encoding detection and raw byte-pattern detection that ensures correct UTF variant identification across the utility layer?",
+  "reference": "The architectural distinction in the test class that validates UTF encoding detection for JSON data (`TestGuessJSONUTF` in `tests/test_utils.py`) between the detection method that checks for byte order marks and the detection method that analyzes null byte patterns is a priority-based two-stage detection system that ensures correct UTF variant identification.\n\n**BOM-based detection (first stage, takes precedence):**\n- Implemented in `guess_json_utf` (lines 955-960 in `src/requests/utils.py`)\n- Checks for BOM markers at the start of the data sample (first 2-4 bytes)\n- Returns generic encoding names when BOM is present: \"utf-16\" or \"utf-32\" (not specific endianness variants)\n- Validated by `test_guess_by_bom` (lines 425-427), which encodes data with `\\ufeff{}` and expects generic encoding names\n\n**Raw byte-pattern detection (fallback stage):**\n- Implemented in `guess_json_utf` (lines 961-976 in `src/requests/utils.py`)\n- Only executes when no BOM is detected\n- Analyzes null byte patterns in the first 4 bytes by counting nulls and checking their positions\n- Can detect specific endianness variants: \"utf-16-be\", \"utf-16-le\", \"utf-32-be\", \"utf-32-le\"\n- Validated by `test_encoded` (lines 409-411), which encodes data without BOM and expects exact encoding names including endianness\n\n**The architectural distinction:**\n1. **Priority/Order**: BOM detection executes first and takes precedence; byte-pattern detection is a fallback\n2. **Return value specificity**: BOM detection returns generic encoding names, while byte-pattern detection returns specific endianness variants\n3. **Detection strategy**: BOM detection relies on explicit markers, while byte-pattern detection uses structural analysis of null byte distribution\n\nThis two-stage approach ensures correct UTF variant identification: when a BOM is present, it provides definitive encoding information; when absent, the byte-pattern analysis can still determine the encoding variant by examining the data structure, which is critical for JSON parsing in the utility layer (used in `models.py` line 962 for response JSON decoding).",
+  "system": "B1",
+  "repo": "requests",
+  "answer": "Based on the provided code chunks, the architectural distinction between BOM-based encoding detection and raw byte-pattern detection in `src/requests/utils.py:guess_json_utf` is structured as follows:\n\n1. **BOM-based Encoding Detection (Prefix Matching):**\n   - The function first inspects the initial bytes (`sample = data[:4]`) for standard Byte Order Marks (BOMs) using codecs like `codecs.BOM_UTF32_LE`, `codecs.BOM_UTF32_BE`, `codecs.BOM_UTF8`, `codecs.BOM_UTF16_LE`, and `codecs.BOM_UTF16_BE`.\n   - As tested in `tests/test_utils.py:TestGuessJSONUTF.test_guess_by_bom`, this allows it to explicitly group specific endian-bound BOMs into their generalized UTF standards (e.g., mapping `utf-16-be`/`utf-16-le` with a BOM to `\"utf-16\"`, and `utf-32-be`/`utf-32-le` with a BOM to `\"utf-32\"`), or return `\"utf-8-sig\"` when an MS-style UTF-8 BOM is detected.\n\n2. **Raw Byte-Pattern Detection (Null-Count Heuristics):**\n   - If no BOM is present, the function falls back to analyzing the structural layout of null bytes (`_null` count) within the first four bytes because JSON always starts with two ASCII characters.\n   - It evaluates the exact `nullcount` (0, 2, or 3) and checks specific byte slices (e.g., `sample[::2] == _null2` or `sample[:3] == _null3`) to differentiate between strict endianness variants like `\"utf-8\"`, `\"utf-16-be\"`, `\"utf-16-le\"`, `\"utf-32-be\"`, and `\"utf-32-le\"`, as tested in `tests/test_utils.py:TestGuessJSONUTF.test_encoded` and `tests/test_utils.py:TestGuessJSONUTF.test_bad_utf_like_encoding`.\n\nRelevant files and functions:\n- `src/requests/utils.py:guess_json_utf`\n- `tests/test_utils.py:TestGuessJSONUTF`",
+  "evidence": [
+    "tests/test_utils.py:TestGuessJSONUTF.test_guess_by_bom",
+    "tests/test_utils.py:TestGuessJSONUTF",
+    "tests/test_utils.py:TestGuessJSONUTF.test_encoded",
+    "tests/test_utils.py:TestGuessJSONUTF.test_bad_utf_like_encoding",
+    "src/requests/utils.py:guess_json_utf",
+    "src/requests/models.py:Response.json",
+    "src/requests/models.py:Response.apparent_encoding",
+    "tests/test_utils.py:TestContentEncodingDetection.test_pragmas"
+  ],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 1636,
+  "output_tokens": 528,
+  "latency_s": 2.4897937774658203,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "retrieved": [
+        "tests/test_utils.py:TestGuessJSONUTF.test_guess_by_bom",
+        "tests/test_utils.py:TestGuessJSONUTF",
+        "tests/test_utils.py:TestGuessJSONUTF.test_encoded",
+        "tests/test_utils.py:TestGuessJSONUTF.test_bad_utf_like_encoding",
+        "src/requests/utils.py:guess_json_utf",
+        "src/requests/models.py:Response.json",
+        "src/requests/models.py:Response.apparent_encoding",
+        "tests/test_utils.py:TestContentEncodingDetection.test_pragmas"
+      ]
+    }
+  ],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 18,
+    "completeness": 18,
+    "relevance": 20,
+    "clarity": 19,
+    "reasoning": 19,
+    "overall": 94,
+    "judge_tokens": 2330
+  }
+}

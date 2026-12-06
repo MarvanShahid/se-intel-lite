@@ -1,0 +1,65 @@
+{
+  "config": {
+    "name": "B1",
+    "kind": "rag",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "requests-000",
+  "question": "What is the semantic significance of the `no_proxy` keyword argument in `get_environ_proxies` overriding environment variable precedence, and what does returning a non-empty dictionary when this override is applied indicate?",
+  "reference": "The semantic significance of the bypass exclusion keyword argument overriding environment variable precedence is that it enables **programmatic runtime control** over proxy bypass settings, taking priority over static environment configuration.\n\nIn the implementation (`src/requests/utils.py`), the function `get_environ_proxies` calls `should_bypass_proxies(url, no_proxy=no_proxy)`. Within `should_bypass_proxies` (lines 769-771), the precedence logic works as follows:\n\n```python\nno_proxy_arg = no_proxy\nif no_proxy is None:\n    no_proxy = get_proxy(\"no_proxy\")  # Falls back to environment variable\n```\n\nWhen the keyword argument is provided (non-None), it is used directly, bypassing the environment variable lookup. Additionally, at line 803, the code uses `with set_environ(\"no_proxy\", no_proxy_arg):` to temporarily override the environment variable for the `proxy_bypass` call, ensuring the argument value takes precedence even in lower-level proxy bypass checks.\n\nThis design allows:\n1. **Runtime flexibility**: Applications can programmatically control proxy bypass behavior per-request or per-session without modifying global environment variables\n2. **Explicit override**: The keyword argument provides a clear, explicit way to override environment settings when needed\n3. **Consistent behavior**: The temporary environment override ensures that both the custom bypass logic and the standard library's `proxy_bypass` function use the same override value\n\nThis is demonstrated in the test `test_not_bypass_no_proxy_keyword` (lines 267-272 in `tests/test_utils.py`), which explicitly tests that \"the 'no_proxy' argument overrides the environment variable 'no_proxy'\", showing that a URL not matching the keyword argument's bypass list will use proxies even if it would otherwise match an environment variable's bypass list.",
+  "system": "B1",
+  "repo": "requests",
+  "answer": "Based on the provided code, the semantic significance of the `no_proxy` keyword argument in `src/requests/utils.py:get_environ_proxies` is that it takes precedence over and overrides the environment variable `no_proxy` (as tested in `tests/test_utils.py:TestGetEnvironProxies.test_not_bypass_no_proxy_keyword`). \n\nWhen this `no_proxy` keyword argument is applied, it is evaluated by `src/requests/utils.py:should_bypass_proxies` to determine whether the target URL should bypass proxies. If `should_bypass_proxies` returns `False` (meaning the URL is not bypassed despite the provided `no_proxy` argument), `get_environ_proxies` proceeds to call `getproxies()` and returns a non-empty dictionary. Therefore, returning a non-empty dictionary indicates that **proxies should still be used** for the given URL because the URL does not match the exclusion rules defined in the override `no_proxy` argument.",
+  "evidence": [
+    "tests/test_utils.py:TestGetEnvironProxies.test_not_bypass_no_proxy_keyword",
+    "src/requests/utils.py:get_environ_proxies",
+    "src/requests/utils.py:resolve_proxies",
+    "tests/test_utils.py:TestGetEnvironProxies.test_bypass_no_proxy_keyword",
+    "src/requests/sessions.py:Session.merge_environment_settings",
+    "src/requests/utils.py:should_bypass_proxies",
+    "src/requests/utils.py:set_environ",
+    "src/requests/adapters.py:HTTPAdapter.add_headers"
+  ],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 1947,
+  "output_tokens": 222,
+  "latency_s": 2.034801959991455,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "retrieved": [
+        "tests/test_utils.py:TestGetEnvironProxies.test_not_bypass_no_proxy_keyword",
+        "src/requests/utils.py:get_environ_proxies",
+        "src/requests/utils.py:resolve_proxies",
+        "tests/test_utils.py:TestGetEnvironProxies.test_bypass_no_proxy_keyword",
+        "src/requests/sessions.py:Session.merge_environment_settings",
+        "src/requests/utils.py:should_bypass_proxies",
+        "src/requests/utils.py:set_environ",
+        "src/requests/adapters.py:HTTPAdapter.add_headers"
+      ]
+    }
+  ],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 16,
+    "completeness": 14,
+    "relevance": 18,
+    "clarity": 18,
+    "reasoning": 16,
+    "overall": 82,
+    "judge_tokens": 1937
+  }
+}

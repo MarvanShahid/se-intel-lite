@@ -1,0 +1,65 @@
+{
+  "config": {
+    "name": "B1",
+    "kind": "rag",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "requests-005",
+  "question": "What are the critical environmental prerequisites for the TestRequests test methods that involve SSL/TLS operations to execute without failures, and how do these methods depend on external system resources?",
+  "reference": "The critical environmental prerequisites for test methods that perform secure HTTP operations in the requests library test suite are:\n\n**1. External test server dependencies:**\n- **pytest-httpbin** (version 2.1.0): Provides `httpbin` and `httpbin_secure` fixtures that start local HTTP and HTTPS test servers. These fixtures are used by tests like `test_pyopenssl_redirect`, `test_invalid_ca_certificate_path`, `test_invalid_ssl_certificate_files`, and `test_certificate_failure` (lines 956-1058 in `tests/test_requests.py`).\n- **trustme library**: Required for the `nosan_server` fixture (defined in `tests/conftest.py` lines 36-58), which creates a local HTTPS server with a certificate that has only a commonName (no subjectAltName). This fixture is used by `test_https_warnings` (line 1026).\n\n**2. Certificate file dependencies:**\nTests require pre-generated certificate files in the `tests/certs/` directory:\n- **Expired certificates**: `tests/certs/expired/server/server.pem` and `server.key` for server certificates, and `tests/certs/expired/ca/ca.crt` for the certificate authority (used in `test_different_connection_pool_for_tls_settings_verify_True` and related tests, lines 2874-2936).\n- **Valid certificates**: `tests/certs/valid/server/server.pem`, `server.key`, and `tests/certs/valid/ca/ca.crt` (used in `test_different_connection_pool_for_tls_settings_verify_bundle_unexpired_cert`, line 2938).\n- **Mutual TLS certificates**: `tests/certs/mtls/client/client.pem` and `client.key` (used in `test_different_connection_pool_for_mtls_settings`, line 2970).\n\n**3. SSL/TLS library support:**\nTests check for SSL support via runtime flags:\n- **HAS_MODERN_SSL**: Indicates Python's `ssl` module has `SSLContext` (Python 3.4+). Checked at lines 67-73.\n- **HAS_PYOPENSSL**: Indicates pyOpenSSL is available (checked at lines 75-79). Some tests like `test_https_warnings` (line 1029) conditionally behave differently based on these flags.\n\n**4. Local network resources:**\n- **TLSServer class** (`tests/testserver/server.py` lines 138-177): Creates local TLS-enabled test servers that bind to `localhost` on dynamically assigned ports. Tests like `test_different_connection_pool_for_tls_settings_verify_True` (line 2885) instantiate this server, which requires:\n  - Available localhost ports\n  - Ability to bind sockets\n  - Threading support for concurrent server operation\n\n**5. File system access:**\nTests need read access to certificate files and the ability to create temporary directories (via `tmp_path_factory` in the `nosan_server` fixture).\n\n**6. Python standard library modules:**\n- `ssl` module for SSL/TLS context creation\n- `threading` for concurrent server operation\n- `socket` for network operations\n- `select` for socket readiness checking (in `TLSServer`)\n\nThese prerequisites ensure tests can create local HTTPS servers, validate certificate handling, test SSL verification scenarios, and exercise mutual TLS authentication without depending on external internet services.",
+  "system": "B1",
+  "repo": "requests",
+  "answer": "Based on the retrieved code chunks, the provided information does not contain the specific `TestRequests` test methods involving SSL/TLS operations or their execution prerequisites. \n\nHowever, the retrieved code does mention prerequisites for SSL/TLS features and test servers in other parts of the repository:\n* **System SSL Support:** Verified via `tests/test_help.py:test_system_ssl`, which checks that `info()[\"system_ssl\"][\"version\"]` is not empty.\n* **Certificates and Keys:** Tests utilizing `tests/testserver/server.py:TLSServer` require valid certificate chains (`cert_chain`), key files (`keyfile`), and optional CA certificates (`cacert`) for mutual TLS configurations.\n* **Connection Pool Key Attributes & SSL Contexts:** As described in `src/requests/adapters.py:HTTPAdapter.build_connection_pool_key_attributes`, SSL behavior depends on the `verify` parameter (boolean or string path to a CA bundle/directory) and user-provided client certificates (`cert`) for mTLS.\n\nThe retrieved chunks are not enough to provide a complete answer regarding the specific `TestRequests` test methods.",
+  "evidence": [
+    "tests/test_utils.py:TestSuperLen.test_super_len_with_no_matches",
+    "tests/test_requests.py:TestTimeout.test_encoded_methods",
+    "tests/test_help.py:test_system_ssl",
+    "src/requests/structures.py:CaseInsensitiveDict",
+    "src/requests/adapters.py:HTTPAdapter.build_connection_pool_key_attributes",
+    "src/requests/cookies.py:RequestsCookieJar",
+    "tests/testserver/server.py:TLSServer.__init__",
+    "tests/testserver/server.py:TLSServer"
+  ],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 2028,
+  "output_tokens": 242,
+  "latency_s": 1.358595609664917,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "retrieved": [
+        "tests/test_utils.py:TestSuperLen.test_super_len_with_no_matches",
+        "tests/test_requests.py:TestTimeout.test_encoded_methods",
+        "tests/test_help.py:test_system_ssl",
+        "src/requests/structures.py:CaseInsensitiveDict",
+        "src/requests/adapters.py:HTTPAdapter.build_connection_pool_key_attributes",
+        "src/requests/cookies.py:RequestsCookieJar",
+        "tests/testserver/server.py:TLSServer.__init__",
+        "tests/testserver/server.py:TLSServer"
+      ]
+    }
+  ],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 3,
+    "completeness": 2,
+    "relevance": 6,
+    "clarity": 12,
+    "reasoning": 3,
+    "overall": 26,
+    "judge_tokens": 2334
+  }
+}

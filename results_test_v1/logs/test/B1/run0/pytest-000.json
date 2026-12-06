@@ -1,0 +1,65 @@
+{
+  "config": {
+    "name": "B1",
+    "kind": "rag",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "pytest-000",
+  "question": "What is the execution semantics encoded by the return value from `pytester.runpytest_subprocess()`, and what specific exit code semantics does the `.ret` attribute represent in the context of pytest's test execution model?",
+  "reference": "The `runpytest_subprocess()` method (defined in `src/_pytest/pytester.py`, lines 1476-1506) returns a `RunResult` object that encodes the execution semantics of the pytest subprocess. The `.ret` attribute (type: `int | ExitCode`) represents the exit code of the pytest subprocess, which encodes the test execution outcome.\n\nThe exit code semantics are defined by the `ExitCode` enum (`src/_pytest/config/__init__.py`, lines 92-111):\n- `ExitCode.OK` (0): Tests passed\n- `ExitCode.TESTS_FAILED` (1): Tests failed\n- `ExitCode.INTERRUPTED` (2): pytest was interrupted\n- `ExitCode.INTERNAL_ERROR` (3): An internal error occurred\n- `ExitCode.USAGE_ERROR` (4): pytest was misused (e.g., invalid command-line arguments)\n- `ExitCode.NO_TESTS_COLLECTED` (5): pytest couldn't find tests\n\nThe `.ret` value is obtained from the subprocess exit code via `popen.wait()` (`src/_pytest/pytester.py`, line 1440/1443) and is stored in the `RunResult` object. The `RunResult.__init__` method (lines 521-532) attempts to convert the integer exit code to an `ExitCode` enum value if possible, otherwise it stores the raw integer value. This allows users to check test execution outcomes by comparing `.ret` against `ExitCode` constants (e.g., `assert result.ret == ExitCode.OK`) or integer values (e.g., `assert result.ret == 0`).",
+  "system": "B1",
+  "repo": "pytest",
+  "answer": "Based on the provided code chunks, the `.ret` attribute (defined in `src/_pytest/pytester.py:RunResult.__init__`) represents the return value of running a command via pytester (such as `pytester.runpytest()`), which is stored as an `int` or an `ExitCode` enum. \n\nHowever, the provided chunks do not contain code or documentation specifically defining `pytester.runpytest_subprocess()` or detailed explanations of pytest's exit code semantics (though usage examples like `testing/test_config.py:test_config_does_not_load_blocked_plugin_from_args` show `result.ret == ExitCode.TESTS_FAILED` and `ExitCode.USAGE_ERROR`). \n\nTherefore, the chunks are not sufficient to fully describe `runpytest_subprocess()` or the complete exit code semantics.",
+  "evidence": [
+    "src/_pytest/hookspec.py:pytest_warning_recorded",
+    "src/_pytest/pytester.py:RunResult",
+    "testing/python/fixtures.py:test_subfixture_teardown_order",
+    "src/_pytest/fixtures.py:FixtureRequest.addfinalizer",
+    "testing/test_config.py:test_config_does_not_load_blocked_plugin_from_args",
+    "src/_pytest/pytester.py:RunResult.__init__",
+    "src/_pytest/hookspec.py:pytest_fixture_setup",
+    "src/_pytest/config/__init__.py:PytestPluginManager._is_in_confcutdir"
+  ],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 2088,
+  "output_tokens": 183,
+  "latency_s": 1.5877676010131836,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "retrieved": [
+        "src/_pytest/hookspec.py:pytest_warning_recorded",
+        "src/_pytest/pytester.py:RunResult",
+        "testing/python/fixtures.py:test_subfixture_teardown_order",
+        "src/_pytest/fixtures.py:FixtureRequest.addfinalizer",
+        "testing/test_config.py:test_config_does_not_load_blocked_plugin_from_args",
+        "src/_pytest/pytester.py:RunResult.__init__",
+        "src/_pytest/hookspec.py:pytest_fixture_setup",
+        "src/_pytest/config/__init__.py:PytestPluginManager._is_in_confcutdir"
+      ]
+    }
+  ],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 3,
+    "completeness": 2,
+    "relevance": 5,
+    "clarity": 10,
+    "reasoning": 4,
+    "overall": 24,
+    "judge_tokens": 1861
+  }
+}

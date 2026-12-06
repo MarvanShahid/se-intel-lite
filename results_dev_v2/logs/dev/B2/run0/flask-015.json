@@ -1,0 +1,185 @@
+{
+  "config": {
+    "name": "B2",
+    "kind": "agent",
+    "tools": [
+      "search_entity",
+      "traverse_graph",
+      "retrieve_entity"
+    ],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "flask-015",
+  "question": "How does the deferred registration mechanism ensure that custom template filters registered through the blueprint's application-level filter registration method are accessible in the template rendering environment when the blueprint is mounted with a URL path prefix?",
+  "reference": "The deferred registration mechanism ensures custom template filters are accessible in the template rendering environment regardless of URL prefix by registering them directly on the application's shared Jinja2 environment during blueprint registration.\n\nImplementation details:\n\n1. **Deferred Registration Pattern**: When `add_app_template_filter` is called on a blueprint, it creates a `register_template` function that registers the filter on `state.app.jinja_env.filters` (line 472-473 in `src/flask/sansio/blueprints.py`). This function is stored via `self.record_once(register_template)` (line 475), which ensures it only executes once during the first blueprint registration.\n\n2. **Registration Execution**: When the blueprint is registered with the application via `register()` (line 273), it creates a `BlueprintSetupState` object (line 321) that provides access to the Flask application instance through `state.app`. All deferred functions stored in `self.deferred_functions` are then executed with this state object (lines 334-335).\n\n3. **Global Environment Registration**: The filter registration function directly modifies `state.app.jinja_env.filters[name or f.__name__] = f` (line 473), which registers the filter on the application's shared Jinja2 environment. This environment is used for all template rendering across the entire application, regardless of which blueprint or URL prefix handled the request.\n\n4. **URL Prefix Independence**: The URL prefix does not affect filter scoping because:\n   - Filters are registered on the application-level Jinja2 environment (`app.jinja_env`), not on blueprint-specific environments\n   - Flask uses a single shared Jinja2 environment for all templates (as seen in `src/flask/templating.py`, where `render_template` uses `app.jinja_env`)\n   - The `BlueprintSetupState` provides access to the application instance, not a blueprint-scoped environment\n\n5. **Once-Only Registration**: The `record_once` method (lines 233-244) wraps the registration function to ensure it only executes when `state.first_registration` is `True`, preventing duplicate registrations if the blueprint is registered multiple times.\n\nThis design ensures that filters registered through blueprints are globally available to all templates in the application, making them accessible regardless of the URL prefix used when registering the blueprint. The URL prefix only affects URL routing, not template filter availability.",
+  "system": "B2",
+  "repo": "flask",
+  "answer": "The deferred registration mechanism ensures custom template filters registered via a blueprint's application-level filter registration method (`add_app_template_filter`) are accessible in the template rendering environment as follows:\n\n1. **Recording via Deferred Functions**: When `add_app_template_filter` is called on a blueprint, it registers a deferred callback function using `self.record_once(...)` that performs the assignment: `state.app.jinja_env.filters[name or f.__name__] = f`.\n2. **Execution During Registration**: When the blueprint is mounted/registered onto the application via `app.register_blueprint(blueprint, url_prefix=...)`, `Blueprint.register()` creates a `BlueprintSetupState` instance containing references to both the app and the registration options (including `url_prefix`), and then iterates over and executes all `self.deferred_functions` with this state.\n3. **Application-Level Jinja Environment**: The deferred callback modifies `state.app.jinja_env.filters` directly on the main application object. Because application-level template filters are registered directly into the shared application Jinja environment rather than being scoped to a specific route URL prefix, they become globally available across all templates rendered by the application. \n4. **Independence of URL Prefix**: While `url_prefix` affects URL rule generation (such as prefixing routes via `state.add_url_rule`), deferred functions for template filters operate independently on `state.app.jinja_env`, meaning the presence of a URL path prefix has no impact on their accessibility.",
+  "evidence": [
+    "src/flask/sansio/app.py:App.register_blueprint",
+    "src/flask/sansio/blueprints.py:Blueprint.add_app_template_filter",
+    "src/flask/sansio/blueprints.py:Blueprint.register",
+    "src/flask/sansio/blueprints.py:BlueprintSetupState"
+  ],
+  "tool_calls": 6,
+  "steps": 8,
+  "input_tokens": 19036,
+  "output_tokens": 1065,
+  "latency_s": 19.20351481437683,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 1
+    },
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 2
+    },
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 3
+    },
+    {
+      "step": 1,
+      "error": "invalid_json",
+      "raw": ""
+    },
+    {
+      "step": 2,
+      "error": "invalid_json",
+      "raw": ""
+    },
+    {
+      "step": 3,
+      "thought": "Search for filter registration methods in blueprints or deferred functions.",
+      "tool": "search_entity",
+      "args": {
+        "query": "add_app_template_filter",
+        "entity_type": "function"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'add_app_template_filter':\n- [function] src/flask/sansio/blueprints.py:Blueprint.add_app_template_filter (L461-475)  def add_app_template_filter(  <exact_name>\n- [function] src/flask/sansio/app.py:App.add_template_filter (L686-695)  def add_template_filter(  <bm25_id>\n- [functio",
+      "state": {
+        "visited": 8,
+        "retrieved": 0
+      }
+    },
+    {
+      "step": 4,
+      "thought": "Retrieve the implementation of Blueprint.add_app_template_filter and register_template to see how deferred registration records and applies the filter.",
+      "tool": "retrieve_entity",
+      "args": {
+        "entities": [
+          "src/flask/sansio/blueprints.py:Blueprint.add_app_template_filter"
+        ]
+      },
+      "ok": true,
+      "n_entities": 1,
+      "obs_preview": "## src/flask/sansio/blueprints.py:Blueprint.add_app_template_filter (function, L461-475)\n  461      def add_app_template_filter(\n  462          self, f: ft.TemplateFilterCallable, name: str | None = None\n  463      ) -> None:\n  464          \"\"\"Register a template filter, available in any template re",
+      "state": {
+        "visited": 8,
+        "retrieved": 1
+      }
+    },
+    {
+      "step": 5,
+      "thought": "Let's check BlueprintSetupState and record_once to understand how deferred functions are executed and whether URL prefix affects template filter registration.",
+      "tool": "search_entity",
+      "args": {
+        "query": "BlueprintSetupState",
+        "entity_type": "class"
+      },
+      "ok": true,
+      "n_entities": 4,
+      "obs_preview": "Found 4 entities for 'BlueprintSetupState':\n- [class] src/flask/sansio/blueprints.py:BlueprintSetupState (L34-116)  class BlueprintSetupState:  <exact_name>\n- [class] src/flask/blueprints.py:Blueprint (L18-128)  class Blueprint(SansioBlueprint):  <bm25_id>\n- [class] src/flask/sansio/blueprints.py:Bl",
+      "state": {
+        "visited": 12,
+        "retrieved": 1
+      }
+    },
+    {
+      "step": 6,
+      "thought": "Let's retrieve BlueprintSetupState and also check where blueprint registration is called (e.g. register_blueprint) to see how state.app is populated and if URL prefix impacts it.",
+      "tool": "retrieve_entity",
+      "args": {
+        "entities": [
+          "src/flask/sansio/blueprints.py:BlueprintSetupState"
+        ]
+      },
+      "ok": true,
+      "n_entities": 1,
+      "obs_preview": "## src/flask/sansio/blueprints.py:BlueprintSetupState (class, L34-116)\n   34  class BlueprintSetupState:\n   35      \"\"\"Temporary holder object for registering a blueprint with the\n   36      application.  An instance of this class is created by the\n   37      :meth:`~flask.Blueprint.make_setup_state",
+      "state": {
+        "visited": 12,
+        "retrieved": 2
+      }
+    },
+    {
+      "step": 7,
+      "thought": "Let's check how `register_blueprint` works and how deferred functions (like `record_once`) are executed, to see how `url_prefix` applies to routes vs how application-level template filters are unaffected or handled independently by `state.app.jinja_env.filters`.",
+      "tool": "search_entity",
+      "args": {
+        "query": "register_blueprint",
+        "entity_type": "function"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'register_blueprint':\n- [function] src/flask/sansio/app.py:App.register_blueprint (L570-595)  def register_blueprint(self, blueprint: Blueprint, **options: t.Any) -> None:  <exact_name>\n- [function] src/flask/sansio/blueprints.py:Blueprint.register_blueprint (L256-271)  def regi",
+      "state": {
+        "visited": 19,
+        "retrieved": 2
+      }
+    },
+    {
+      "step": 8,
+      "thought": "Let's retrieve `App.register_blueprint` and `Blueprint.register` to see how deferred functions are executed.",
+      "tool": "retrieve_entity",
+      "args": {
+        "entities": [
+          "src/flask/sansio/app.py:App.register_blueprint",
+          "src/flask/sansio/blueprints.py:Blueprint.register"
+        ]
+      },
+      "ok": true,
+      "n_entities": 2,
+      "obs_preview": "## src/flask/sansio/app.py:App.register_blueprint (function, L570-595)\n  570      def register_blueprint(self, blueprint: Blueprint, **options: t.Any) -> None:\n  571          \"\"\"Register a :class:`~flask.Blueprint` on the application. Keyword\n  572          arguments passed to this method will overr",
+      "state": {
+        "visited": 19,
+        "retrieved": 4
+      }
+    },
+    {
+      "step": 8,
+      "action": "finish",
+      "thought": "Let's check if there are any other places or if we have all the details needed. `add_app_template_filter` records a deferred function that runs during `blueprint.register(app, options)`. When the blueprint is registered on the app (even with a `url_prefix`), `Blueprint.register` iterates over `self.deferred_functions` and executes each one passing `state` (an instance of `BlueprintSetupState`). The deferred function for `add_app_template_filter` accesses `state.app.jinja_env.filters[name or f.__name__] = f`, directly adding the filter to the application's Jinja environment (`app.jinja_env.filters`). Because this operates on the application's Jinja environment (which is shared across the entire application and all rendered templates), and is triggered by `deferred_functions` execution during `register()`, the presence of a `url_prefix` (which only affects URL rule generation such as `state.add_url_rule` or route prefixing) does not interfere with or restrict application-level template filter registration. Both route registration and deferred functions (like template filter registration) receive the same `BlueprintSetupState`, but template filters are registered directly onto `state.app.jinja_env.filters` regardless of `url_prefix`.",
+      "n_cited": 3,
+      "verification": "off"
+    }
+  ],
+  "revisions": 0,
+  "cited": 3,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 20,
+    "completeness": 20,
+    "relevance": 20,
+    "clarity": 20,
+    "reasoning": 20,
+    "overall": 100,
+    "judge_tokens": 2167
+  }
+}

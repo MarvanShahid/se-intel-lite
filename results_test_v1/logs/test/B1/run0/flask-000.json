@@ -1,0 +1,65 @@
+{
+  "config": {
+    "name": "B1",
+    "kind": "rag",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "flask-000",
+  "question": "What is the relationship between the ASCII-only encoding control parameter in the framework's JSON serialization provider and Unicode character representation in serialized output?",
+  "reference": "The `ensure_ascii` attribute on `DefaultJSONProvider` (defaults to `True`) controls whether non-ASCII characters are escaped as Unicode escape sequences in JSON output.\n\nIn `src/flask/json/provider.py` (lines 144-148), `ensure_ascii` is documented as: \"Replace non-ASCII characters with escape sequences. This may be more compatible with some clients, but can be disabled for better performance and size.\"\n\nThe `dumps` method (lines 166-179) passes this attribute to Python's standard library `json.dumps()` via `kwargs.setdefault(\"ensure_ascii\", self.ensure_ascii)`.\n\nWhen `ensure_ascii=True` (default): non-ASCII characters are escaped as `\\uXXXX` sequences. For example, the snowman character (☃, U+2603) becomes `\"\\\\u2603\"`.\n\nWhen `ensure_ascii=False`: non-ASCII characters are kept as literal characters. The same snowman character becomes `\"\\u2603\"` (the actual character).\n\nThis is demonstrated in `tests/test_json.py` (lines 48-54): setting `app.json.ensure_ascii = True` produces `'\"\\\\u2603\"'`, while `False` produces `'\"\\u2603\"'`.\n\nThe relationship: `ensure_ascii` directly controls the Unicode representation strategy — escaping for ASCII compatibility when `True`, or preserving literal characters when `False`.",
+  "system": "B1",
+  "repo": "flask",
+  "answer": "Based on the provided repository chunks, the relationship is handled by `DefaultJSONProvider.dumps` in `src/flask/json/provider.py` and tested in `tests/test_json.py:test_json_as_unicode`. \n\nSpecifically:\n- **`DefaultJSONProvider.dumps`** sets a default value for `ensure_ascii` from `self.ensure_ascii` when serializing data via `json.dumps` (`src/flask/json/provider.py:DefaultJSONProvider.dumps`).\n- As shown in `tests/test_json.py:test_json_as_unicode`, configuring `app.json.ensure_ascii` (the control parameter) directly determines whether Unicode characters like non-ASCII characters (e.g., `\\N{SNOWMAN}`) are escaped or represented directly in the serialized string output (`tests/test_json.py:test_json_as_unicode`).",
+  "evidence": [
+    "src/flask/json/provider.py:DefaultJSONProvider.dumps",
+    "src/flask/blueprints.py:Blueprint.open_resource",
+    "src/flask/json/provider.py:DefaultJSONProvider",
+    "tests/test_json.py:test_json_as_unicode",
+    "src/flask/app.py:Flask.open_instance_resource",
+    "src/flask/sansio/blueprints.py:Blueprint.add_url_rule",
+    "src/flask/app.py:Flask.open_resource",
+    "src/flask/json/__init__.py:dump"
+  ],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 2057,
+  "output_tokens": 198,
+  "latency_s": 3.292383909225464,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "retrieved": [
+        "src/flask/json/provider.py:DefaultJSONProvider.dumps",
+        "src/flask/blueprints.py:Blueprint.open_resource",
+        "src/flask/json/provider.py:DefaultJSONProvider",
+        "tests/test_json.py:test_json_as_unicode",
+        "src/flask/app.py:Flask.open_instance_resource",
+        "src/flask/sansio/blueprints.py:Blueprint.add_url_rule",
+        "src/flask/app.py:Flask.open_resource",
+        "src/flask/json/__init__.py:dump"
+      ]
+    }
+  ],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 18,
+    "completeness": 15,
+    "relevance": 20,
+    "clarity": 18,
+    "reasoning": 18,
+    "overall": 89,
+    "judge_tokens": 1813
+  }
+}

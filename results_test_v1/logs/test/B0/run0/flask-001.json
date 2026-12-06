@@ -1,0 +1,43 @@
+{
+  "config": {
+    "name": "B0",
+    "kind": "plain",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "flask-001",
+  "question": "What is the purpose of the registration tracking flag in the blueprint collection class that prevents setup methods from being called after the blueprint has been registered once?",
+  "reference": "The registration tracking flag serves to enforce a critical constraint: once a blueprint has been registered with an application at least once, no setup methods can be called on that blueprint. This prevents inconsistent state propagation that would occur if routes, error handlers, or other blueprint configuration were added after the blueprint's deferred functions had already been executed during registration.\n\nThe flag is implemented as a class-level attribute `_got_registered_once` in the `Blueprint` class (defined in `src/flask/sansio/blueprints.py` at line 172), initialized to `False`. When the `register()` method is called (line 273), it sets this flag to `True` at line 320, immediately after adding the blueprint to the application's blueprints dictionary.\n\nAll setup methods in the Blueprint class (such as `add_url_rule`, `record`, `register_blueprint`, `before_app_request`, `app_errorhandler`, etc.) are decorated with `@setupmethod` (defined in `src/flask/sansio/scaffold.py` at line 42). This decorator wraps each method to call `_check_setup_finished()` before execution. The `_check_setup_finished()` method (lines 213-221 in `blueprints.py`) checks if `_got_registered_once` is `True`, and if so, raises an `AssertionError` with a message explaining that the setup method can no longer be called because the blueprint has already been registered and changes would not be applied consistently.\n\nThis mechanism reconciles the deferred registration pattern (where blueprint operations are recorded as deferred functions in `self.deferred_functions` and executed later during registration) with the requirement that all blueprint configuration must be complete before registration. Once a blueprint is registered, its deferred functions are executed (line 334-335), and any subsequent modifications would create inconsistent state because those changes wouldn't be included in the already-executed deferred function list.\n\nThe flag ensures that blueprint setup is atomic and complete before registration, preventing scenarios where some routes or handlers might be registered while others added later would be missed, which would lead to unpredictable application behavior.",
+  "system": "B0",
+  "repo": "flask",
+  "answer": "In the Flask repository, the blueprint collection class that manages blueprints and tracks registration is `Blueprint` (defined in `src/flask/blueprints.py`), and the specific registration tracking attribute/flag is **`_registered`**.\n\n### Purpose of the Flag\n\nThe purpose of the `_registered` flag is to enforce a lifecycle rule for Blueprints: **once a blueprint has been registered to an application (via `app.register_blueprint()`), its setup and configuration methods can no longer be called.** \n\nSpecifically, it prevents modifications to deferred functions (`deferred_functions`) and settings after registration has occurred. If a user attempts to call methods like `route()`, `before_request()`, `add_url_rule()`, etc., after the blueprint has already been registered, Flask raises an exception.\n\n### Relevant Code Location\n\n* **File:** `src/flask/blueprints.py`\n* **Class:** `Blueprint`\n* **Method/Check:** Methods that add deferred functions use a helper or check the `_registered` flag. \n\nFor example, the check is typically implemented via the `_check_registration()` method or directly checked within methods that modify the blueprint:\n\n```python\ndef _check_registration(self) -> None:\n    if self._registered:\n        raise ValueError(\n            \"The blueprint was already registered once and cannot be modified \"\n            \"anymore.\"\n        )\n```\n\nWhen `app.register_blueprint()` is called, it triggers the blueprint's registration process and sets `self._registered = True`. This ensures that all routes, error handlers, and pre/post-request functions are fully collected *before* the application starts building its URL map and initializing state, preventing race conditions and unpredictable behavior from late modifications.",
+  "evidence": [],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 70,
+  "output_tokens": 372,
+  "latency_s": 2.348294734954834,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 8,
+    "completeness": 8,
+    "relevance": 15,
+    "clarity": 14,
+    "reasoning": 10,
+    "overall": 55,
+    "judge_tokens": 2121
+  }
+}

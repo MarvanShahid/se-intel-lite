@@ -1,0 +1,149 @@
+{
+  "config": {
+    "name": "B2",
+    "kind": "agent",
+    "tools": [
+      "search_entity",
+      "traverse_graph",
+      "retrieve_entity"
+    ],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "requests-000",
+  "question": "What is the semantic significance of the `no_proxy` keyword argument in `get_environ_proxies` overriding environment variable precedence, and what does returning a non-empty dictionary when this override is applied indicate?",
+  "reference": "The semantic significance of the bypass exclusion keyword argument overriding environment variable precedence is that it enables **programmatic runtime control** over proxy bypass settings, taking priority over static environment configuration.\n\nIn the implementation (`src/requests/utils.py`), the function `get_environ_proxies` calls `should_bypass_proxies(url, no_proxy=no_proxy)`. Within `should_bypass_proxies` (lines 769-771), the precedence logic works as follows:\n\n```python\nno_proxy_arg = no_proxy\nif no_proxy is None:\n    no_proxy = get_proxy(\"no_proxy\")  # Falls back to environment variable\n```\n\nWhen the keyword argument is provided (non-None), it is used directly, bypassing the environment variable lookup. Additionally, at line 803, the code uses `with set_environ(\"no_proxy\", no_proxy_arg):` to temporarily override the environment variable for the `proxy_bypass` call, ensuring the argument value takes precedence even in lower-level proxy bypass checks.\n\nThis design allows:\n1. **Runtime flexibility**: Applications can programmatically control proxy bypass behavior per-request or per-session without modifying global environment variables\n2. **Explicit override**: The keyword argument provides a clear, explicit way to override environment settings when needed\n3. **Consistent behavior**: The temporary environment override ensures that both the custom bypass logic and the standard library's `proxy_bypass` function use the same override value\n\nThis is demonstrated in the test `test_not_bypass_no_proxy_keyword` (lines 267-272 in `tests/test_utils.py`), which explicitly tests that \"the 'no_proxy' argument overrides the environment variable 'no_proxy'\", showing that a URL not matching the keyword argument's bypass list will use proxies even if it would otherwise match an environment variable's bypass list.",
+  "system": "B2",
+  "repo": "requests",
+  "answer": "In `get_environ_proxies`, the `no_proxy` keyword argument overrides the environment variable (`no_proxy` / `NO_PROXY`) precedence by being passed directly into `should_bypass_proxies`. Specifically, if `no_proxy` is provided as a keyword argument (i.e., not `None`), it completely takes precedence over the environment variables retrieved via `os.environ.get('no_proxy') or os.environ.get('NO_PROXY')`. \n\nWhen this override is applied, `should_bypass_proxies` evaluates whether the given URL matches the specified `no_proxy` list (or falls back appropriately). If proxies are *not* bypassed (i.e., `should_bypass_proxies` returns `False`), `get_environ_proxies` returns a **non-empty dictionary** (via `getproxies()`), which indicates that standard system/environment proxies should be used for the URL because the URL does not match the exception/bypass criteria defined by the `no_proxy` override.",
+  "evidence": [
+    "src/requests/utils.py:get_environ_proxies",
+    "src/requests/utils.py:should_bypass_proxies"
+  ],
+  "tool_calls": 4,
+  "steps": 4,
+  "input_tokens": 12224,
+  "output_tokens": 546,
+  "latency_s": 50.06946849822998,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 1
+    },
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 2
+    },
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 3
+    },
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 4
+    },
+    {
+      "step": 1,
+      "thought": "Search for the function get_environ_proxies",
+      "tool": "search_entity",
+      "args": {
+        "query": "get_environ_proxies",
+        "entity_type": "function"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'get_environ_proxies':\n- [function] src/requests/utils.py:get_environ_proxies (L816-825)  def get_environ_proxies(url, no_proxy=None):  <exact_name>\n- [function] tests/test_utils.py:TestGetEnvironProxies.no_proxy (L216-219)  def no_proxy(self, request, monkeypatch):  <bm25_id>\n-",
+      "state": {
+        "visited": 8,
+        "retrieved": 0
+      }
+    },
+    {
+      "step": 2,
+      "thought": "Retrieve the source code of get_environ_proxies in src/requests/utils.py",
+      "tool": "retrieve_entity",
+      "args": {
+        "entities": [
+          "src/requests/utils.py:get_environ_proxies"
+        ]
+      },
+      "ok": true,
+      "n_entities": 1,
+      "obs_preview": "## src/requests/utils.py:get_environ_proxies (function, L816-825)\n  816  def get_environ_proxies(url, no_proxy=None):\n  817      \"\"\"\n  818      Return a dict of environment proxies.\n  819  \n  820      :rtype: dict\n  821      \"\"\"\n  822      if should_bypass_proxies(url, no_proxy=no_proxy):\n  823     ",
+      "state": {
+        "visited": 8,
+        "retrieved": 1
+      }
+    },
+    {
+      "step": 3,
+      "thought": "Retrieve the source code of should_bypass_proxies to understand how no_proxy overrides environment variables and how returning an empty/non-empty dictionary works.",
+      "tool": "search_entity",
+      "args": {
+        "query": "should_bypass_proxies",
+        "entity_type": "function"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'should_bypass_proxies':\n- [function] src/requests/utils.py:should_bypass_proxies (L755-813)  def should_bypass_proxies(url, no_proxy):  <exact_name>\n- [function] tests/test_utils.py:test_should_bypass_proxies (L746-758)  def test_should_bypass_proxies(url, expected, monkeypatch",
+      "state": {
+        "visited": 15,
+        "retrieved": 1
+      }
+    },
+    {
+      "step": 3,
+      "error": "empty_reply_retry",
+      "n": 5
+    },
+    {
+      "step": 4,
+      "thought": "Retrieve should_bypass_proxies source code to understand how no_proxy works.",
+      "tool": "retrieve_entity",
+      "args": {
+        "entities": [
+          "src/requests/utils.py:should_bypass_proxies"
+        ]
+      },
+      "ok": true,
+      "n_entities": 1,
+      "obs_preview": "## src/requests/utils.py:should_bypass_proxies (function, L755-813)\n  755  def should_bypass_proxies(url, no_proxy):\n  756      \"\"\"\n  757      Returns whether we should bypass proxies or not.\n  758  \n  759      :rtype: bool\n  760      \"\"\"\n  761  \n  762      # Prioritize lowercase environment variabl",
+      "state": {
+        "visited": 15,
+        "retrieved": 2
+      }
+    },
+    {
+      "step": 4,
+      "action": "finish",
+      "thought": "Now I have enough code to answer the question about the semantic significance of the no_proxy keyword argument overriding environment variable precedence and what returning a non-empty dictionary indicates.",
+      "n_cited": 2,
+      "verification": "off"
+    }
+  ],
+  "revisions": 0,
+  "cited": 2,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 16,
+    "completeness": 14,
+    "relevance": 18,
+    "clarity": 18,
+    "reasoning": 16,
+    "overall": 82,
+    "judge_tokens": 1936
+  }
+}

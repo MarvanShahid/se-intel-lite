@@ -1,0 +1,116 @@
+{
+  "config": {
+    "name": "B2",
+    "kind": "agent",
+    "tools": [
+      "search_entity",
+      "traverse_graph",
+      "retrieve_entity"
+    ],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "requests-021",
+  "question": "How does the register_hook method's dual handling of Callable and iterable hook parameters create a potential algorithmic inconsistency when deregister_hook attempts to remove hooks registered as part of an iterable collection?",
+  "reference": "The algorithmic inconsistency arises from the asymmetric handling of hook parameters between registration and removal operations in the `RequestHooksMixin` class.\n\n**Registration behavior (`register_hook` method, lines 207-216 in `src/requests/models.py`):**\n- When a single `Callable` is passed, it is directly appended to the event's hook list: `self.hooks[event].append(hook)`\n- When an iterable collection is passed (detected via `hasattr(hook, \"__iter__\")`), the method extracts individual callable elements and extends the list: `self.hooks[event].extend(h for h in hook if isinstance(h, Callable))`\n- The iterable collection itself is never stored in the hooks list; only its individual callable elements are added\n\n**Removal behavior (`deregister_hook` method, lines 218-227):**\n- The method uses Python's `list.remove()` operation: `self.hooks[event].remove(hook)`\n- This requires an exact object match - the object passed to `remove()` must be the same object reference that exists in the list\n\n**The inconsistency:**\nWhen hooks are registered via an iterable collection (e.g., `[hook1, hook2, hook3]`), only the individual callable elements are stored in `self.hooks[event]`. The original iterable collection is never added to the list. Consequently, attempting to deregister using the same iterable collection fails because:\n1. The iterable object itself was never added to the list\n2. `list.remove()` performs identity-based comparison, not value-based comparison\n3. Even if you pass the same iterable object reference, it won't match because only its elements were stored, not the container\n\n**Practical impact:**\n- You cannot deregister an entire collection of hooks by passing the iterable that was used for registration\n- You must maintain references to individual callable objects and deregister them one by one\n- If you only have the iterable reference and not individual callable references, you cannot remove the hooks that were registered from that iterable\n\nThis creates an asymmetric API where registration accepts both single callables and collections, but removal only works reliably with single callables that were registered individually, not with collections.",
+  "system": "B2",
+  "repo": "requests",
+  "answer": "",
+  "evidence": [
+    "src/requests/models.py:RequestHooksMixin.deregister_hook",
+    "src/requests/models.py:RequestHooksMixin.register_hook"
+  ],
+  "tool_calls": 2,
+  "steps": 4,
+  "input_tokens": 5866,
+  "output_tokens": 433,
+  "latency_s": 19.94040274620056,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 1
+    },
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 2
+    },
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 3
+    },
+    {
+      "step": 1,
+      "error": "invalid_json",
+      "raw": ""
+    },
+    {
+      "step": 2,
+      "error": "invalid_json",
+      "raw": ""
+    },
+    {
+      "step": 3,
+      "thought": "Search for register_hook in the codebase.",
+      "tool": "search_entity",
+      "args": {
+        "query": "register_hook"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'register_hook':\n- [function] src/requests/models.py:RequestHooksMixin.register_hook (L207-216)  def register_hook(self, event, hook):  <exact_name>\n- [function] tests/test_requests.py:TestRequests.test_prepared_request_hook.hook (L1192-1194)  def hook(resp, **kwargs):  <bm25_id",
+      "state": {
+        "visited": 8,
+        "retrieved": 0
+      }
+    },
+    {
+      "step": 4,
+      "thought": "Retrieve the source code of register_hook and deregister_hook in src/requests/models.py.",
+      "tool": "retrieve_entity",
+      "args": {
+        "entities": [
+          "src/requests/models.py:RequestHooksMixin.register_hook",
+          "src/requests/models.py:RequestHooksMixin.deregister_hook"
+        ]
+      },
+      "ok": true,
+      "n_entities": 2,
+      "obs_preview": "## src/requests/models.py:RequestHooksMixin.register_hook (function, L207-216)\n  207      def register_hook(self, event, hook):\n  208          \"\"\"Properly register a hook.\"\"\"\n  209  \n  210          if event not in self.hooks:\n  211              raise ValueError(f'Unsupported event specified, with ev",
+      "state": {
+        "visited": 8,
+        "retrieved": 2
+      }
+    },
+    {
+      "step": 4,
+      "action": "finish",
+      "thought": "I have retrieved the code for both register_hook and deregister_hook and can now answer the question.",
+      "n_cited": 0,
+      "verification": "off"
+    }
+  ],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 1,
+    "completeness": 1,
+    "relevance": 1,
+    "clarity": 1,
+    "reasoning": 1,
+    "overall": 5,
+    "empty": true
+  }
+}

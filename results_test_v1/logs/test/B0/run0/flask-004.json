@@ -1,0 +1,43 @@
+{
+  "config": {
+    "name": "B0",
+    "kind": "plain",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "flask-004",
+  "question": "What is the dependency chain in the test function that verifies subdomain routing through configuration, route registration, and request context creation?",
+  "reference": "The dependency chain in the test function that verifies subdomain routing works as follows:\n\n1. Application-level subdomain matching configuration: The test creates a Flask application with `subdomain_matching=True` (line 118 in `test_testing.py`). This enables subdomain-aware routing in the application's URL adapter creation (see `create_url_adapter` in `app.py` line 425).\n\n2. Blueprint registration with subdomain: When a Blueprint is created with a `subdomain` parameter (line 123: `flask.Blueprint(\"company\", __name__, subdomain=\"xxx\")`), this subdomain is stored in the Blueprint instance. During registration via `app.register_blueprint(bp)` (line 129), the `BlueprintSetupState` class (in `sansio/blueprints.py` lines 64-70) captures the subdomain from either the registration options or the blueprint's own subdomain attribute. This subdomain is then passed to `add_url_rule` (line 103 in `sansio/blueprints.py`), which sets it as an option when registering URL rules with the application.\n\n3. Request context creation with subdomain: When `app.test_request_context(\"/\", subdomain=\"xxx\")` is called (line 131), it creates a `RequestContext` that includes the subdomain in the WSGI environment. The `test_request_context` method (defined in `app.py` line 1423) accepts a `subdomain` parameter that is passed to Werkzeug's `EnvironBuilder`, which constructs the request environment with the appropriate `SERVER_NAME` including the subdomain.\n\n4. URL adapter creation and route matching: During `RequestContext` initialization (in `ctx.py` line 323), `app.create_url_adapter(self.request)` is called. The URL adapter uses the request's subdomain information to match routes. When a route matches, Werkzeug's routing system sets `request.blueprint` to the name of the blueprint that owns the matched route (verified in line 135: `assert ctx.request.blueprint == bp.name`).\n\n5. URL resolution consistency: The `url_for` function (in `helpers.py` line 188) and the application's `url_for` method (in `sansio/app.py`) use the current request context's blueprint information and subdomain to build URLs consistently. The `request.blueprints` property (in `wrappers.py` lines 180-195) provides access to the blueprint hierarchy, which is used during URL building to inject appropriate defaults and ensure the subdomain is included in generated URLs.\n\nThe dependency ensures that:\n- The application must have `subdomain_matching=True` for subdomain routing to work.\n- Blueprints must be registered with their subdomain information stored in the URL rules.\n- Request contexts must be created with matching subdomain parameters.\n- URL resolution uses the request context's blueprint and subdomain information to generate consistent URLs.\n\nThis chain ensures that URL resolution remains consistent whether using `test_request_context` directly or through the test client, as both create request contexts with the same subdomain information that matches the registered blueprint's subdomain constraint.",
+  "system": "B0",
+  "repo": "flask",
+  "answer": "Based on the Flask repository, the test function that verifies subdomain routing through configuration, route registration, and request context creation is typically found in the test suite (e.g., `tests/test_basic.py` or `tests/test_routing.py`). \n\nHere is the dependency chain involved in that testing process:\n\n### 1. The Test Function\n* **File:** `tests/test_basic.py` (specifically tests involving `SERVER_NAME` and subdomains, such as `test_subdomain_support` or similar routing tests).\n* **Role:** Sets up the configuration, instantiates the app, registers routes with subdomains, and pushes a request context for a specific subdomain URL.\n\n### 2. Configuration & App Initialization (`flask.app.Flask`)\n* **File:** `src/flask/app.py`\n* **Class:** `Flask`\n* **Dependency:** The test configures `app.config[\"SERVER_NAME\"] = \"example.com\"`. This is required for subdomain matching because Flask uses `SERVER_NAME` to determine the matching server and subdomains.\n\n### 3. Route Registration (`Flask.route` / `Flask.add_url_rule`)\n* **File:** `src/flask/app.py`\n* **Class/Method:** `Flask.add_url_rule()` (called via the `@app.route` decorator)\n* **Dependency:** Accepts the `subdomain` argument (e.g., `@app.route(\"/\", subdomain=\"<username>\")`). It registers this rule with the underlying routing system.\n\n### 4. Routing & URL Map (`werkzeug.routing.Map` / `Flask.url_map`)\n* **File:** `src/flask/app.py` and `src/flask/sansio/app.py`\n* **Object:** `app.url_map` (an instance of Werkzeug's `Map`)\n* **Dependency:** Flask delegates URL matching and building to Werkzeug. The `SERVER_NAME` configuration and subdomain rules are compiled into this map.\n\n### 5. Request Context Creation (`Flask.test_client` or `Flask.test_request_context`)\n* **File:** `src/flask/app.py`\n* **Class/Method:** `Flask.test_client()` or `Flask.app_context()` / `Flask.request_context()`\n* **Dependency:** When the test simulates a request (e.g., `client.get(\"http://username.example.com/\")`), Flask creates a `RequestContext` using Werkzeug's environment builder, evaluating the incoming Host header against the `SERVER_NAME` and the registered subdomain routing rules.",
+  "evidence": [],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 65,
+  "output_tokens": 574,
+  "latency_s": 2.5457699298858643,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 8,
+    "completeness": 7,
+    "relevance": 12,
+    "clarity": 14,
+    "reasoning": 10,
+    "overall": 51,
+    "judge_tokens": 2553
+  }
+}

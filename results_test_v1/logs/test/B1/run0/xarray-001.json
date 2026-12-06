@@ -1,0 +1,65 @@
+{
+  "config": {
+    "name": "B1",
+    "kind": "rag",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "xarray-001",
+  "question": "What is the purpose of the _assertIndexedLikeNDArray helper method's expected_dtype parameter with its three-valued logic (None, False, or specific dtype), and what semantic distinctions does this encoding represent for type checking across different data types?",
+  "reference": "The parameter controls how type checking is performed when verifying that a 1D variable is indexed like a numpy array. It supports three modes:\n\n1. **None**: Checks Python type (not numpy dtype). Used when the dtype may vary but the Python type should be consistent. Example: `_assertIndexedLikeNDArray(x, np.datetime64(d))` with `expected_dtype=None` checks that `type(variable.values[0]) is type(expected_value0)` rather than comparing dtypes. This handles cases where datetime objects are converted but the exact dtype unit may differ.\n\n2. **False**: Skips dtype checking entirely. Used for object arrays where dtype checking is not meaningful. Example: `_assertIndexedLikeNDArray(x, item, expected_dtype=False)` in `test_index_0d_object` tests object arrays containing custom hashable wrappers, where the dtype is always `object` but the actual Python objects matter.\n\n3. **Specific dtype**: Checks exact numpy dtype match. Used for numeric types, strings, and specific datetime/timedelta types where the exact dtype must match. Examples:\n   - `_assertIndexedLikeNDArray(x, value, dtype)` for integers/floats checks `variable.values[0].dtype == expected_dtype`\n   - `_assertIndexedLikeNDArray(x, value, np.dtype(\"U3\"))` for strings\n   - `_assertIndexedLikeNDArray(x, np.datetime64(d), \"datetime64[us]\")` for specific datetime units\n\nThis three-valued logic allows the test helper to handle different data types appropriately: Python type checking for datetime conversions, skipping dtype checks for object arrays, and exact dtype matching for numeric and string types.\n\nImplementation details (from lines 181-187 in `xarray/tests/test_variable.py`):\n```python\nif expected_dtype is None:\n    # check output type instead of array dtype\n    assert type(variable.values[0]) is type(expected_value0)\n    assert type(variable[0].values) is type(expected_value0)\nelif expected_dtype is not False:\n    assert variable.values[0].dtype == expected_dtype\n    assert variable[0].values.dtype == expected_dtype\n```",
+  "system": "B1",
+  "repo": "xarray",
+  "answer": "Based on the provided code in `xarray/tests/test_variable.py:VariableSubclassobjects._assertIndexedLikeNDArray`, the `expected_dtype` parameter uses a three-valued logic (None, `False`, or a specific dtype) to determine how to verify the type or dtype of a 1-dimensional indexed variable compared against an expected value or array. \n\nThe semantic distinctions represented by this encoding are:\n\n1. **`expected_dtype = None`**: Checks the Python output type rather than the array dtype. It asserts that `type(variable.values[0]) is type(expected_value0)` and `type(variable[0].values) is type(expected_value0)`.\n2. **`expected_dtype = False`**: Disables dtype/type checking entirely (it skips both the `None` branch and the specific dtype check).\n3. **A specific dtype (e.g., `np.dtype` or an expected dtype object)**: Explicitly checks that both the underlying scalar/array values match that exact numpy/array dtype, asserting `variable.values[0].dtype == expected_dtype` and `variable[0].values.dtype == expected_dtype`.\n\n**Relevant file/class/method:**\n* `xarray/tests/test_variable.py:VariableSubclassobjects._assertIndexedLikeNDArray`",
+  "evidence": [
+    "xarray/tests/test_variable.py:VariableSubclassobjects._assertIndexedLikeNDArray",
+    "xarray/core/datatree.py:DataTree.isel",
+    "xarray/core/dtypes.py:result_type",
+    "xarray/core/dataset.py:Dataset.isel",
+    "xarray/core/variable.py:Variable.__init__",
+    "xarray/core/dtypes.py:preprocess_types",
+    "xarray/tests/test_backends.py:TestNetCDF4Data.test_compression_encoding",
+    "xarray/core/duck_array_ops.py:isnull"
+  ],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 3659,
+  "output_tokens": 290,
+  "latency_s": 2.4665422439575195,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "retrieved": [
+        "xarray/tests/test_variable.py:VariableSubclassobjects._assertIndexedLikeNDArray",
+        "xarray/core/datatree.py:DataTree.isel",
+        "xarray/core/dtypes.py:result_type",
+        "xarray/core/dataset.py:Dataset.isel",
+        "xarray/core/variable.py:Variable.__init__",
+        "xarray/core/dtypes.py:preprocess_types",
+        "xarray/tests/test_backends.py:TestNetCDF4Data.test_compression_encoding",
+        "xarray/core/duck_array_ops.py:isnull"
+      ]
+    }
+  ],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 20,
+    "completeness": 18,
+    "relevance": 20,
+    "clarity": 20,
+    "reasoning": 19,
+    "overall": 97,
+    "judge_tokens": 2105
+  }
+}

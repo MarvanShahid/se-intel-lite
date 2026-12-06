@@ -1,0 +1,43 @@
+{
+  "config": {
+    "name": "B0",
+    "kind": "plain",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "pytest-002",
+  "question": "What is the architectural separation in the pytest fixture resolution system that decouples fixture discovery and validation to enable the error reporting mechanism that distinguishes between missing fixtures and internal failures?",
+  "reference": "The architectural separation is implemented through two distinct phases in the `FixtureManager` class:\n\n1. **Discovery Phase** (`getfixturedefs` method, lines 1853-1871): This method looks up fixtures by name from the `_arg2fixturedefs` dictionary. It returns `None` if no fixtures exist with that name (indicating a missing fixture), or it proceeds to the validation phase by calling `_matchfactories`.\n\n2. **Validation Phase** (`_matchfactories` method, lines 1873-1879): This method filters the discovered fixtures by checking if each fixture's `baseid` matches any parent node's `nodeid` in the collection tree. It returns an empty sequence if fixtures exist but none are applicable to the requesting node.\n\n3. **Error Reporting Distinction** (`FixtureLookupError.formatrepr` method, lines 827-879): The error reporting mechanism distinguishes between missing fixtures and internal failures through the `msg` parameter:\n   - When `msg is None` (lines 861-877): The fixture was not found during discovery (`getfixturedefs` returned `None`), so it generates a message like \"fixture 'X' not found\" and lists available fixtures.\n   - When `msg is not None` (lines 842-845): An internal failure occurred during fixture execution (e.g., an exception raised in `pytest_fixture_setup` at line 1197), so it uses the provided error message and adjusts the stack trace to show the error at the requesting side rather than inside the fixture.\n\nThis separation allows the system to:\n- First determine if a fixture exists (discovery)\n- Then determine if it's applicable to the current context (validation)\n- Finally report appropriate error messages based on whether the failure was due to absence (discovery failure) or execution problems (internal failure)\n\nThe decoupling is evident in `getfixturedefs` (line 1871), which calls `_matchfactories` only after successfully discovering fixtures in the registry, and in `_get_active_fixturedef` (lines 580-594), which handles `None` (missing) and empty sequence (validation failure) as distinct cases before raising `FixtureLookupError`.\n</start_of_answer>",
+  "system": "B0",
+  "repo": "pytest",
+  "answer": "In the `pytest` fixture resolution system, the architectural separation that decouples fixture discovery and validation—allowing the error reporting mechanism to distinguish between missing fixtures and internal failures—lies in the division between **fixture graph collection/discovery** and **fixture execution/invocation**, managed primarily through `FixtureDef`, `FixtureRequest`, and the `FixtureManager`.\n\nHere is the breakdown of the relevant architectural components, files, and functions involved:\n\n### 1. Key Files and Modules\n* **`src/_pytest/fixtures.py`**: The core module containing the fixture manager, fixture definitions, and resolution logic.\n\n### 2. Core Classes and Architectural Separation\n\n#### A. Discovery & Graph Building (Fixture Defs and Manager)\n* **`FixtureManager`**: Responsible for discovering fixtures across conftest files and test modules before execution begins.\n* **`FixtureDef`**: Represents a fixture's metadata, scope, and dependencies.\n* During the collection and initial setup phase, pytest builds a dependency graph of fixtures required by a test function. If a requested fixture cannot be found in the registry during this discovery phase, pytest records a missing fixture state rather than crashing immediately as an internal python error.\n\n#### B. The Decoupled Resolution and Validation Mechanism (`getfixturevalue` / `lorem ipsu`)\nThe separation is strictly maintained by separating **fixture request formulation** from **fixture execution**:\n\n1. **`FixtureRequest` (Base class: `SubRequest`)**: Encapsulates the context of a fixture request.\n2. **`FixtureManager.getfixturedefs(argname, node)`**: This function is responsible solely for *discovering* whether a fixture exists for a given argument name in the context of a specific test node. \n   * If it returns `None` or an empty list, pytest knows definitively that the fixture is **missing** (raising a `FixtureLookupError`).\n   * If it returns valid `FixtureDef` objects, the dependency exists.\n\n3. **Execution & Error Boundary (`CallSpec2` and fixture setup execution)**:\n   * Once discovery succeeds, pytest attempts to execute the setup code of the dependencies.\n   * If an exception occurs *inside* the fixture body during execution (e.g., a database connection fails or an assertion is raised), pytest catches this specific exception and categorizes it as an **internal/execution failure** of the fixture, rather than a missing fixture.\n\n### Summary of the Mechanism\nBy resolving fixture names to `FixtureDef` objects *before* invoking their setup code (`-ish` phase separation), pytest evaluates the graph cleanly. \n\n* **Missing Fixture:** Handled by `FixtureManager` failing to resolve a fixture name to a `FixtureDef`, triggering a `FixtureLookupError` (displayed distinctively as a missing fixture error).\n* **Internal Failure:** Handled when the `FixtureDef` *is* successfully discovered, but its execution phase raises an exception, which is then caught and reported as a fixture setup error.",
+  "evidence": [],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 74,
+  "output_tokens": 626,
+  "latency_s": 9.701786518096924,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 12,
+    "completeness": 11,
+    "relevance": 15,
+    "clarity": 14,
+    "reasoning": 13,
+    "overall": 65,
+    "judge_tokens": 2421
+  }
+}

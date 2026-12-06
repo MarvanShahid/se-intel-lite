@@ -1,0 +1,65 @@
+{
+  "config": {
+    "name": "B1",
+    "kind": "rag",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "requests-003",
+  "question": "What is the dependency chain between the TestRequests class and the requests library's exception hierarchy, and how do these exception types interact with the error-handling mechanisms in redirect and authentication scenarios?",
+  "reference": "The dependency relationship is:\n\n1. **Import dependency**: The test class (`TestRequests` in `tests/test_requests.py`, line 82) imports exception classes from `requests.exceptions` (lines 33-49), including `TooManyRedirects`, `RequestException`, `ConnectionError`, `HTTPError`, `InvalidURL`, and others.\n\n2. **Exception hierarchy structure**: Exceptions are defined in `src/requests/exceptions.py`:\n   - Base: `RequestException` (inherits from `IOError`, line 12)\n   - Redirect-related: `TooManyRedirects(RequestException)` (line 95)\n   - Other subclasses: `HTTPError`, `ConnectionError`, `Timeout`, etc.\n\n3. **Usage in redirect error handling**: In `src/requests/sessions.py`, `resolve_redirects` (line 159) raises `TooManyRedirects` when the redirect limit is exceeded (lines 191-193). The test class verifies this in methods like `test_HTTP_302_TOO_MANY_REDIRECTS` (line 241), which catches and asserts `TooManyRedirects` attributes.\n\n4. **Usage in authentication error handling**: During redirects, `rebuild_auth` (line 282) manages authentication headers. The test class includes tests like `test_auth_is_stripped_on_http_downgrade` (line 1882) and `test_auth_is_retained_for_redirect_on_host` (line 1894) that verify authentication behavior, though these don't directly raise exceptions; they test the authentication logic that runs during redirect processing.\n\n5. **Export chain**: Exceptions are exported from `src/requests/__init__.py` (lines 165-176), making them available to both the library code and the test suite.\n\nThe dependency flows: Test class → imports from `requests.exceptions` → uses exceptions to verify behavior → library code (`sessions.py`) raises these exceptions → test class catches and validates them.",
+  "system": "B1",
+  "repo": "requests",
+  "answer": "Based on the provided code chunks, there is no mention of a `TestRequests` class or authentication scenarios, and the chunks do not contain enough information to describe the full dependency chain or the redirect/authentication error-handling mechanisms. \n\nHowever, regarding the exception hierarchy and base components present in the retrieved code:\n- **`src/requests/exceptions.py:RequestException`**: Serves as a base exception class inheriting from `IOError`. It handles `request` and `response` attributes during initialization.\n- **`src/requests/exceptions.py:Timeout`**: Inherits from `RequestException`.\n- **`src/requests/exceptions.py:RequestsDependencyWarning`**: Inherits from `RequestsWarning`.\n- **`src/requests/models.py:Response.ok`**: Relies on `self.raise_for_status()` (which raises an `HTTPError` when status codes indicate client/server errors) to determine if a response is successful (`True` or `False`).",
+  "evidence": [
+    "src/requests/exceptions.py:RequestException",
+    "src/requests/models.py:Response.__bool__",
+    "src/requests/models.py:Response.__nonzero__",
+    "src/requests/exceptions.py:RequestsDependencyWarning",
+    "src/requests/models.py:Response.ok",
+    "tests/test_utils.py:test_set_environ_raises_exception",
+    "src/requests/sessions.py:SessionRedirectMixin.rebuild_method",
+    "src/requests/exceptions.py:Timeout"
+  ],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 1130,
+  "output_tokens": 211,
+  "latency_s": 4.309643745422363,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "retrieved": [
+        "src/requests/exceptions.py:RequestException",
+        "src/requests/models.py:Response.__bool__",
+        "src/requests/models.py:Response.__nonzero__",
+        "src/requests/exceptions.py:RequestsDependencyWarning",
+        "src/requests/models.py:Response.ok",
+        "tests/test_utils.py:test_set_environ_raises_exception",
+        "src/requests/sessions.py:SessionRedirectMixin.rebuild_method",
+        "src/requests/exceptions.py:Timeout"
+      ]
+    }
+  ],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 3,
+    "completeness": 2,
+    "relevance": 5,
+    "clarity": 12,
+    "reasoning": 3,
+    "overall": 25,
+    "judge_tokens": 1964
+  }
+}

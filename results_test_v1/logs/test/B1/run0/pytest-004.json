@@ -1,0 +1,65 @@
+{
+  "config": {
+    "name": "B1",
+    "kind": "rag",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "pytest-004",
+  "question": "What is the dependency chain between the TestRequestScopeAccess class, the pytest fixture system, the parametrization mechanism, the Pytester fixture, and the internal request attribute resolution logic that validates request object attributes are correctly scoped?",
+  "reference": "The dependency chain flows as follows:\n\n1. **The test class that validates scope-based request attribute access** (`TestRequestScopeAccess` in `testing/python/fixtures.py`) uses **the test parameter generation mechanism** (`pytest.mark.parametrize`) to create multiple test cases with different fixture scope configurations (session, module, class, function). This parametrization is applied at the class level via `pytestmark`, generating test methods with different `scope`, `ok`, and `error` parameters.\n\n2. **The test class** depends on **the testing utility fixture for isolated test execution** (`pytester` fixture from `src/_pytest/pytester.py`). The `pytester` fixture is injected into test methods and provides methods like `makepyfile()` and `inline_run()` to create isolated test environments and execute pytest runs programmatically.\n\n3. **The testing utility fixture** is itself part of **the core fixture management system** (the pytest fixture system in `src/_pytest/fixtures.py`). It's registered as a fixture using the `@fixture` decorator and depends on other fixtures (`FixtureRequest`, `TempPathFactory`, `MonkeyPatch`) to function, demonstrating the fixture system's dependency injection capabilities.\n\n4. **The test class** validates **the scope validation logic that enforces attribute availability based on fixture scope** (the request attribute resolution logic in `FixtureRequest`). The test creates fixtures with different scopes and verifies that request object properties (`path`, `module`, `cls`, `function`) are correctly accessible or raise `AttributeError` based on the fixture's scope, as implemented in the property methods (lines 451-489 of `src/_pytest/fixtures.py`).\n\n5. **The scope validation logic** is enforced through the `_check_scope()` method in `SubRequest` (lines 780-801) and property accessors in `FixtureRequest` that check `self.scope` against allowed scopes before returning attributes. For example, `request.function` raises `AttributeError` if `self.scope != \"function\"` (line 454), and `request.cls` is only available in \"class\" or \"function\" scoped contexts (line 462).\n\n6. **The test parameter generation mechanism** integrates with **the core fixture management system** through the `pytest_generate_tests` hook and `Metafunc.parametrize()` method, which generates multiple test items that are then processed by the fixture system to resolve dependencies and create appropriate request objects with correct scopes.\n\nThe complete chain: Parametrization generates test cases → Test class uses Pytester fixture → Pytester depends on fixture system → Test validates request attribute resolution → Attribute resolution enforces scope-based access → All components work together to ensure fixtures can only access request attributes appropriate to their scope.",
+  "system": "B1",
+  "repo": "pytest",
+  "answer": "Based on the provided chunks, the information is not enough to answer the question. The retrieved code chunks do not contain any mention or definition of the `TestRequestScopeAccess` class or the `Pytester` fixture.",
+  "evidence": [
+    "testing/test_legacypath.py:TestFixtureRequestSessionScoped",
+    "src/_pytest/fixtures.py:FixtureRequest",
+    "src/_pytest/fixtures.py:FixtureRequest.function",
+    "testing/python/fixtures.py:TestRequestSessionScoped",
+    "src/_pytest/fixtures.py:pytestconfig",
+    "testing/test_legacypath.py:TestFixtureRequestSessionScoped.test_session_scoped_unavailable_attributes",
+    "src/_pytest/fixtures.py:SubRequest",
+    "src/_pytest/legacypath.py:FixtureRequest_fspath"
+  ],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 930,
+  "output_tokens": 45,
+  "latency_s": 0.7632453441619873,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "retrieved": [
+        "testing/test_legacypath.py:TestFixtureRequestSessionScoped",
+        "src/_pytest/fixtures.py:FixtureRequest",
+        "src/_pytest/fixtures.py:FixtureRequest.function",
+        "testing/python/fixtures.py:TestRequestSessionScoped",
+        "src/_pytest/fixtures.py:pytestconfig",
+        "testing/test_legacypath.py:TestFixtureRequestSessionScoped.test_session_scoped_unavailable_attributes",
+        "src/_pytest/fixtures.py:SubRequest",
+        "src/_pytest/legacypath.py:FixtureRequest_fspath"
+      ]
+    }
+  ],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 1,
+    "completeness": 1,
+    "relevance": 1,
+    "clarity": 15,
+    "reasoning": 1,
+    "overall": 19,
+    "judge_tokens": 1939
+  }
+}

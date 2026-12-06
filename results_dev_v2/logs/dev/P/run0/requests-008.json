@@ -1,0 +1,189 @@
+{
+  "config": {
+    "name": "P",
+    "kind": "agent",
+    "tools": [
+      "search_entity",
+      "traverse_graph",
+      "retrieve_entity",
+      "run_quality",
+      "get_hotspots",
+      "get_risk"
+    ],
+    "max_hops": 3,
+    "qa_prompt": true,
+    "verify_citations": true,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "requests-008",
+  "question": "What is the semantic distinction between UnrewindableBodyError and StreamConsumedError in the requests exception hierarchy, and what specific conditions trigger each exception during HTTP request body handling?",
+  "reference": "The semantic distinction between these two exceptions lies in their domain of operation and inheritance hierarchy:\n\n**StreamConsumedError** (defined in `src/requests/exceptions.py:127-128`):\n- Inherits from both `RequestException` and `TypeError`\n- Raised during **response** body handling\n- Triggered in the `iter_content()` method (`src/requests/models.py:839-840`) when:\n  - `_content_consumed` is `True` (content was already read from the stream)\n  - AND `_content` is still a boolean (`False`), meaning the content was never actually read into memory\n- This occurs when attempting to iterate over response content that was consumed from the stream but not buffered\n\n**UnrewindableBodyError** (defined in `src/requests/exceptions.py:135-136`):\n- Inherits only from `RequestException` (not TypeError)\n- Raised during **request** body handling, specifically during redirect processing\n- Triggered in the `rewind_body()` function (`src/requests/utils.py:1071-1086`) when:\n  - The request body lacks a `seek` method, OR `_body_position` is not an integer (could be `None` or `object()`)\n  - OR when calling `seek()` on the body raises an `OSError`\n- This occurs in `src/requests/sessions.py:255-257` during redirect handling when the library needs to rewind the request body to resend it with the redirected request, but the body cannot be rewound\n\nThe key semantic difference: `StreamConsumedError` relates to **response** content that cannot be re-accessed, while `UnrewindableBodyError` relates to **request** body that cannot be rewound for redirect resending. Additionally, `StreamConsumedError` is also a `TypeError` (indicating a type-related issue with accessing consumed content), while `UnrewindableBodyError` is purely a `RequestException`.",
+  "system": "P",
+  "repo": "requests",
+  "answer": "In the requests exception hierarchy, StreamConsumedError (which inherits from RequestException and TypeError) indicates that the content for a response was already consumed, whereas UnrewindableBodyError (which inherits from RequestException) indicates that requests encountered an error when trying to rewind a request body. StreamConsumedError is triggered when attempting to read or consume a response stream that has already been read/consumed. UnrewindableBodyError is triggered when requests attempts to rewind a request body (e.g. during a redirect or retry) but cannot do so (for example, when the body is a generator or an unseekable file-like object).",
+  "evidence": [
+    "src/requests/exceptions.py:StreamConsumedError",
+    "src/requests/exceptions.py:UnrewindableBodyError"
+  ],
+  "tool_calls": 5,
+  "steps": 12,
+  "input_tokens": 29003,
+  "output_tokens": 498,
+  "latency_s": 26.48570680618286,
+  "budget_exhausted": true,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 1
+    },
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 2
+    },
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 3
+    },
+    {
+      "step": 1,
+      "error": "invalid_json",
+      "raw": ""
+    },
+    {
+      "step": 2,
+      "thought": "Search for UnrewindableBodyError and StreamConsumedError across the repository.",
+      "tool": "search_entity",
+      "args": {
+        "query": "UnrewindableBodyError StreamConsumedError"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'UnrewindableBodyError StreamConsumedError':\n- [class] src/requests/exceptions.py:StreamConsumedError (L127-128)  class StreamConsumedError(RequestException, TypeError):  <bm25_id>\n- [class] src/requests/exceptions.py:UnrewindableBodyError (L135-136)  class UnrewindableBodyError",
+      "state": {
+        "visited": 8,
+        "retrieved": 0
+      }
+    },
+    {
+      "step": 3,
+      "error": "invalid_json",
+      "raw": ""
+    },
+    {
+      "step": 4,
+      "thought": "Retrieve the code for src/requests/exceptions.py around StreamConsumedError and UnrewindableBodyError, and search where these exceptions are raised.",
+      "tool": "retrieve_entity",
+      "args": {
+        "entities": [
+          "src/requests/exceptions.py:StreamConsumedError",
+          "src/requests/exceptions.py:UnrewindableBodyError"
+        ]
+      },
+      "ok": true,
+      "n_entities": 2,
+      "obs_preview": "## src/requests/exceptions.py:StreamConsumedError (class, L127-128)\n  127  class StreamConsumedError(RequestException, TypeError):\n  128      \"\"\"The content for this response was already consumed.\"\"\"\n\n## src/requests/exceptions.py:UnrewindableBodyError (class, L135-136)\n  135  class UnrewindableBody",
+      "state": {
+        "visited": 8,
+        "retrieved": 2
+      }
+    },
+    {
+      "step": 5,
+      "error": "invalid_json",
+      "raw": ""
+    },
+    {
+      "step": 6,
+      "thought": "Search for occurrences of StreamConsumedError and UnrewindableBodyError in the codebase to see where they are raised.",
+      "tool": "search_entity",
+      "args": {
+        "query": "StreamConsumedError UnrewindableBodyError"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'StreamConsumedError UnrewindableBodyError':\n- [class] src/requests/exceptions.py:StreamConsumedError (L127-128)  class StreamConsumedError(RequestException, TypeError):  <bm25_id>\n- [class] src/requests/exceptions.py:UnrewindableBodyError (L135-136)  class UnrewindableBodyError",
+      "state": {
+        "visited": 8,
+        "retrieved": 2
+      }
+    },
+    {
+      "step": 7,
+      "error": "invalid_json",
+      "raw": "(empty)"
+    },
+    {
+      "step": 8,
+      "thought": "Search for usages of StreamConsumedError and UnrewindableBodyError by searching in files or using search_entity with text, or search for 'StreamConsumedError' and 'UnrewindableBodyError' via search_entity.",
+      "tool": "search_entity",
+      "args": {
+        "query": "StreamConsumedError"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'StreamConsumedError':\n- [class] src/requests/exceptions.py:StreamConsumedError (L127-128)  class StreamConsumedError(RequestException, TypeError):  <exact_name>\n- [class] src/requests/exceptions.py:JSONDecodeError (L31-52)  class JSONDecodeError(InvalidJSONError, CompatJSONDeco",
+      "state": {
+        "visited": 9,
+        "retrieved": 2
+      }
+    },
+    {
+      "step": 9,
+      "error": "invalid_json",
+      "raw": "(empty)"
+    },
+    {
+      "step": 10,
+      "thought": "Search for UnrewindableBodyError specifically.",
+      "tool": "search_entity",
+      "args": {
+        "query": "UnrewindableBodyError"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'UnrewindableBodyError':\n- [class] src/requests/exceptions.py:UnrewindableBodyError (L135-136)  class UnrewindableBodyError(RequestException):  <exact_name>\n- [class] src/requests/exceptions.py:JSONDecodeError (L31-52)  class JSONDecodeError(InvalidJSONError, CompatJSONDecodeErr",
+      "state": {
+        "visited": 10,
+        "retrieved": 2
+      }
+    },
+    {
+      "step": 11,
+      "error": "invalid_json",
+      "raw": "(empty)"
+    },
+    {
+      "step": 12,
+      "error": "invalid_json",
+      "raw": ""
+    },
+    {
+      "step": 12,
+      "action": "finish",
+      "thought": "Finish and answer the question based on the retrieved exceptions and their docstrings.",
+      "n_cited": 2,
+      "verification": "passed"
+    }
+  ],
+  "revisions": 0,
+  "cited": 2,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 15,
+    "completeness": 12,
+    "relevance": 19,
+    "clarity": 18,
+    "reasoning": 15,
+    "overall": 79,
+    "judge_tokens": 1874
+  }
+}

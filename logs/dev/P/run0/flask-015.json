@@ -1,0 +1,178 @@
+{
+  "config": {
+    "name": "P",
+    "kind": "agent",
+    "tools": [
+      "search_entity",
+      "traverse_graph",
+      "retrieve_entity",
+      "run_quality",
+      "get_hotspots",
+      "get_risk"
+    ],
+    "max_hops": 3,
+    "qa_prompt": true,
+    "verify_citations": true,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "flask-015",
+  "question": "How does the deferred registration mechanism ensure that custom template filters registered through the blueprint's application-level filter registration method are accessible in the template rendering environment when the blueprint is mounted with a URL path prefix?",
+  "reference": "The deferred registration mechanism ensures custom template filters are accessible in the template rendering environment regardless of URL prefix by registering them directly on the application's shared Jinja2 environment during blueprint registration.\n\nImplementation details:\n\n1. **Deferred Registration Pattern**: When `add_app_template_filter` is called on a blueprint, it creates a `register_template` function that registers the filter on `state.app.jinja_env.filters` (line 472-473 in `src/flask/sansio/blueprints.py`). This function is stored via `self.record_once(register_template)` (line 475), which ensures it only executes once during the first blueprint registration.\n\n2. **Registration Execution**: When the blueprint is registered with the application via `register()` (line 273), it creates a `BlueprintSetupState` object (line 321) that provides access to the Flask application instance through `state.app`. All deferred functions stored in `self.deferred_functions` are then executed with this state object (lines 334-335).\n\n3. **Global Environment Registration**: The filter registration function directly modifies `state.app.jinja_env.filters[name or f.__name__] = f` (line 473), which registers the filter on the application's shared Jinja2 environment. This environment is used for all template rendering across the entire application, regardless of which blueprint or URL prefix handled the request.\n\n4. **URL Prefix Independence**: The URL prefix does not affect filter scoping because:\n   - Filters are registered on the application-level Jinja2 environment (`app.jinja_env`), not on blueprint-specific environments\n   - Flask uses a single shared Jinja2 environment for all templates (as seen in `src/flask/templating.py`, where `render_template` uses `app.jinja_env`)\n   - The `BlueprintSetupState` provides access to the application instance, not a blueprint-scoped environment\n\n5. **Once-Only Registration**: The `record_once` method (lines 233-244) wraps the registration function to ensure it only executes when `state.first_registration` is `True`, preventing duplicate registrations if the blueprint is registered multiple times.\n\nThis design ensures that filters registered through blueprints are globally available to all templates in the application, making them accessible regardless of the URL prefix used when registering the blueprint. The URL prefix only affects URL routing, not template filter availability.",
+  "system": "P",
+  "repo": "flask",
+  "answer": "The deferred registration mechanism ensures that custom template filters registered via a blueprint's application-level filter method (such as `Blueprint.add_app_template_filter`) are accessible in the template rendering environment regardless of URL path prefixes because deferred functions are executed directly against the application instance during blueprint registration, modifying the application's Jinja environment filters directly.\n\nStep-by-step mechanism:\n1. When `Blueprint.add_app_template_filter` (`src/flask/sansio/blueprints.py:Blueprint.add_app_template_filter`) is called, it defines a closure function `register_template` that accesses `state.app.jinja_env.filters` and records it using `self.record_once(register_template)`.\n2. When `app.register_blueprint(blueprint, url_prefix=...)` (`src/flask/sansio/app.py:App.register_blueprint` and `src/flask/sansio/blueprints.py:Blueprint.register`) is invoked, a `BlueprintSetupState` object is created and all deferred functions in `self.deferred_functions` are iterated over and called with this state (`state`).\n3. The `register_template` callback executes and registers the filter directly into `state.app.jinja_env.filters[name or f.__name__] = f`.\n4. Because this registration operates directly on the application's Jinja environment (`app.jinja_env`), it is entirely decoupled from URL routing rules and path prefixing (which only affects URL rule mapping and endpoint building), ensuring the filters are globally available across the application's templates.",
+  "evidence": [
+    "src/flask/sansio/app.py:App.register_blueprint",
+    "src/flask/sansio/blueprints.py:Blueprint.add_app_template_filter",
+    "src/flask/sansio/blueprints.py:Blueprint.register"
+  ],
+  "tool_calls": 6,
+  "steps": 10,
+  "input_tokens": 21757,
+  "output_tokens": 815,
+  "latency_s": 44.837223052978516,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "step": 1,
+      "error": "invalid_json",
+      "raw": ""
+    },
+    {
+      "step": 2,
+      "error": "invalid_json",
+      "raw": ""
+    },
+    {
+      "step": 3,
+      "error": "invalid_json",
+      "raw": ""
+    },
+    {
+      "step": 4,
+      "error": "invalid_json",
+      "raw": "{'thought': 'Search for blueprint filter registration and deferred registration mechanisms.', 'action': 'search_entity', 'args': {'query': 'add_app_template_filter', 'entity_type': 'function'}}"
+    },
+    {
+      "step": 5,
+      "thought": "Search for add_app_template_filter in blueprints or similar classes.",
+      "tool": "search_entity",
+      "args": {
+        "query": "add_app_template_filter",
+        "entity_type": "function"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'add_app_template_filter':\n- [function] src/flask/sansio/blueprints.py:Blueprint.add_app_template_filter (L461-475)  def add_app_template_filter(  <exact_name>\n- [function] src/flask/sansio/app.py:App.add_template_filter (L686-695)  def add_template_filter(  <bm25_id>\n- [functio",
+      "state": {
+        "visited": 8,
+        "retrieved": 0
+      }
+    },
+    {
+      "step": 6,
+      "thought": "Retrieve the implementation of Blueprint.add_app_template_filter to see how it uses deferred registration.",
+      "tool": "retrieve_entity",
+      "args": {
+        "entities": [
+          "src/flask/sansio/blueprints.py:Blueprint.add_app_template_filter"
+        ]
+      },
+      "ok": true,
+      "n_entities": 1,
+      "obs_preview": "## src/flask/sansio/blueprints.py:Blueprint.add_app_template_filter (function, L461-475)\n  461      def add_app_template_filter(\n  462          self, f: ft.TemplateFilterCallable, name: str | None = None\n  463      ) -> None:\n  464          \"\"\"Register a template filter, available in any template re",
+      "state": {
+        "visited": 8,
+        "retrieved": 1
+      }
+    },
+    {
+      "step": 7,
+      "thought": "Let's check where BlueprintSetupState and record_once are defined or how blueprint registration/record_once works when a blueprint is mounted with a URL prefix.",
+      "tool": "search_entity",
+      "args": {
+        "query": "record_once",
+        "entity_type": "function"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'record_once':\n- [function] src/flask/sansio/blueprints.py:Blueprint.record_once (L233-244)  def record_once(self, func: DeferredSetupFunction) -> None:  <exact_name>\n- [function] src/flask/sansio/blueprints.py:Blueprint.record_once.wrapper (L240-242)  def wrapper(state: Bluepri",
+      "state": {
+        "visited": 16,
+        "retrieved": 1
+      }
+    },
+    {
+      "step": 8,
+      "thought": "Let's search for register_blueprint to see how deferred functions / record_once functions are executed during blueprint registration.",
+      "tool": "search_entity",
+      "args": {
+        "query": "register_blueprint",
+        "entity_type": "function"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'register_blueprint':\n- [function] src/flask/sansio/app.py:App.register_blueprint (L570-595)  def register_blueprint(self, blueprint: Blueprint, **options: t.Any) -> None:  <exact_name>\n- [function] src/flask/sansio/blueprints.py:Blueprint.register_blueprint (L256-271)  def regi",
+      "state": {
+        "visited": 23,
+        "retrieved": 1
+      }
+    },
+    {
+      "step": 9,
+      "thought": "Retrieve App.register_blueprint and Blueprint.register to see how deferred functions are executed.",
+      "tool": "retrieve_entity",
+      "args": {},
+      "ok": false,
+      "n_entities": 0,
+      "obs_preview": "ERROR: bad arguments for retrieve_entity: GraphTools.retrieve_entity() missing 1 required positional argument: 'entities'",
+      "state": {
+        "visited": 23,
+        "retrieved": 1
+      }
+    },
+    {
+      "step": 10,
+      "thought": "Retrieve App.register_blueprint and Blueprint.register properly with entities argument.",
+      "tool": "retrieve_entity",
+      "args": {
+        "entities": [
+          "src/flask/sansio/app.py:App.register_blueprint",
+          "src/flask/sansio/blueprints.py:Blueprint.register"
+        ]
+      },
+      "ok": true,
+      "n_entities": 2,
+      "obs_preview": "## src/flask/sansio/app.py:App.register_blueprint (function, L570-595)\n  570      def register_blueprint(self, blueprint: Blueprint, **options: t.Any) -> None:\n  571          \"\"\"Register a :class:`~flask.Blueprint` on the application. Keyword\n  572          arguments passed to this method will overr",
+      "state": {
+        "visited": 23,
+        "retrieved": 3
+      }
+    },
+    {
+      "step": 10,
+      "action": "finish",
+      "thought": "Finish the explanation and provide the answer.",
+      "n_cited": 3,
+      "verification": "passed"
+    }
+  ],
+  "revisions": 0,
+  "cited": 3,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 20,
+    "completeness": 19,
+    "relevance": 20,
+    "clarity": 20,
+    "reasoning": 20,
+    "overall": 99,
+    "judge_tokens": 2186
+  }
+}

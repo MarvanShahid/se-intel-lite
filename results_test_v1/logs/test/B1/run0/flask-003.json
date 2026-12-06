@@ -1,0 +1,65 @@
+{
+  "config": {
+    "name": "B1",
+    "kind": "rag",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "flask-003",
+  "question": "What architectural decisions are reflected by the dual inheritance from both AssertionError and UnicodeError in the debug-mode exception class for unexpected unicode or binary data regarding separation between validation failures and encoding issues in Flask's layered architecture?",
+  "reference": "The dual inheritance from both `AssertionError` and `UnicodeError` in the debug-mode exception class for unexpected unicode or binary data (defined in `src/flask/debughelpers.py` as `UnexpectedUnicodeError`) reflects several architectural decisions in Flask's layered architecture:\n\n**1. Separation of Error Categories:**\nThe dual inheritance enables the exception to be caught by handlers for either error category:\n- `AssertionError` represents programming errors and validation failures (conditions that should not occur in correct code)\n- `UnicodeError` represents encoding/decoding issues (runtime data format problems)\n\nThis allows Flask's error handling system to distinguish between:\n- **Validation failures**: Programming errors where the code assumes certain data types or formats\n- **Encoding issues**: Runtime problems with character encoding or binary data handling\n\n**2. Debug-Mode Enhanced Error Reporting:**\nThe exception is part of Flask's debug-mode architecture (located in `debughelpers.py` alongside other debug-specific exceptions like `DebugFilesKeyError` and `FormDataRoutingRedirect`). In debug mode, Flask provides enhanced error messages to help developers identify and fix issues. The dual inheritance ensures that:\n- Handlers expecting `AssertionError` (validation/assertion failures) can catch it\n- Handlers expecting `UnicodeError` (encoding problems) can also catch it\n- Both error handling paths receive the enhanced debug information\n\n**3. Flexible Exception Handling:**\nThe multiple inheritance pattern allows the exception to participate in both exception hierarchies simultaneously. This is particularly important in Flask's layered architecture where:\n- Different layers may handle errors differently (application layer vs. framework layer)\n- Error handlers can be registered for specific exception types (as documented in `docs/errorhandling.rst`)\n- The exception hierarchy determines which handler is invoked (more specific handlers take precedence)\n\n**4. Architectural Consistency:**\nThis pattern is consistent with other debug helper exceptions in the same module:\n- `DebugFilesKeyError(KeyError, AssertionError)` - combines domain error (`KeyError`) with validation error (`AssertionError`)\n- `FormDataRoutingRedirect(AssertionError)` - debug-mode validation error\n\nThe dual inheritance pattern allows Flask to maintain clear separation between different error categories while providing a unified mechanism for enhanced debug-mode error reporting, enabling the framework to handle both validation failures and encoding issues appropriately within its layered error handling architecture.",
+  "system": "B1",
+  "repo": "flask",
+  "answer": "Based on the provided code chunks, the repository contains the definition of `UnexpectedUnicodeError` in `src/flask/debughelpers.py`:\n\n```python\nclass UnexpectedUnicodeError(AssertionError, UnicodeError):\n    \"\"\"Raised in places where we want some better error reporting for\n    unexpected unicode or binary data.\n    \"\"\"\n```\n\nHowever, the provided code chunks do not contain any documentation, architectural discussions, or implementation details explaining *why* dual inheritance from both `AssertionError` and `UnicodeError` was chosen, nor do they explain the separation between validation failures and encoding issues in Flask's layered architecture. Therefore, the retrieved code chunks are not enough to answer this question.",
+  "evidence": [
+    "src/flask/debughelpers.py:UnexpectedUnicodeError",
+    "src/flask/blueprints.py:Blueprint.open_resource",
+    "src/flask/app.py:Flask.open_resource",
+    "src/flask/app.py:Flask.open_instance_resource",
+    "src/flask/sansio/app.py:App.trap_http_exception",
+    "src/flask/app.py:Flask.finalize_request",
+    "src/flask/app.py:Flask.raise_routing_exception",
+    "src/flask/helpers.py:get_debug_flag"
+  ],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 2018,
+  "output_tokens": 143,
+  "latency_s": 1.2385375499725342,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "retrieved": [
+        "src/flask/debughelpers.py:UnexpectedUnicodeError",
+        "src/flask/blueprints.py:Blueprint.open_resource",
+        "src/flask/app.py:Flask.open_resource",
+        "src/flask/app.py:Flask.open_instance_resource",
+        "src/flask/sansio/app.py:App.trap_http_exception",
+        "src/flask/app.py:Flask.finalize_request",
+        "src/flask/app.py:Flask.raise_routing_exception",
+        "src/flask/helpers.py:get_debug_flag"
+      ]
+    }
+  ],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 3,
+    "completeness": 2,
+    "relevance": 10,
+    "clarity": 15,
+    "reasoning": 6,
+    "overall": 36,
+    "judge_tokens": 1932
+  }
+}

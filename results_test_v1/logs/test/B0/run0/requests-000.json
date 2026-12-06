@@ -1,0 +1,43 @@
+{
+  "config": {
+    "name": "B0",
+    "kind": "plain",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "requests-000",
+  "question": "What is the semantic significance of the `no_proxy` keyword argument in `get_environ_proxies` overriding environment variable precedence, and what does returning a non-empty dictionary when this override is applied indicate?",
+  "reference": "The semantic significance of the bypass exclusion keyword argument overriding environment variable precedence is that it enables **programmatic runtime control** over proxy bypass settings, taking priority over static environment configuration.\n\nIn the implementation (`src/requests/utils.py`), the function `get_environ_proxies` calls `should_bypass_proxies(url, no_proxy=no_proxy)`. Within `should_bypass_proxies` (lines 769-771), the precedence logic works as follows:\n\n```python\nno_proxy_arg = no_proxy\nif no_proxy is None:\n    no_proxy = get_proxy(\"no_proxy\")  # Falls back to environment variable\n```\n\nWhen the keyword argument is provided (non-None), it is used directly, bypassing the environment variable lookup. Additionally, at line 803, the code uses `with set_environ(\"no_proxy\", no_proxy_arg):` to temporarily override the environment variable for the `proxy_bypass` call, ensuring the argument value takes precedence even in lower-level proxy bypass checks.\n\nThis design allows:\n1. **Runtime flexibility**: Applications can programmatically control proxy bypass behavior per-request or per-session without modifying global environment variables\n2. **Explicit override**: The keyword argument provides a clear, explicit way to override environment settings when needed\n3. **Consistent behavior**: The temporary environment override ensures that both the custom bypass logic and the standard library's `proxy_bypass` function use the same override value\n\nThis is demonstrated in the test `test_not_bypass_no_proxy_keyword` (lines 267-272 in `tests/test_utils.py`), which explicitly tests that \"the 'no_proxy' argument overrides the environment variable 'no_proxy'\", showing that a URL not matching the keyword argument's bypass list will use proxies even if it would otherwise match an environment variable's bypass list.",
+  "system": "B0",
+  "repo": "requests",
+  "answer": "To answer your question about the `requests` repository, let's examine the implementation of `get_environ_proxies` in `requests/utils.py`.\n\n### Semantic Significance of the `no_proxy` Override\n\nIn `requests`, the function `get_environ_proxies(url, no_proxy=None)` determines which proxy servers should be used for a given URL by inspecting system environment variables (such as `http_proxy`, `https_proxy`, `no_proxy`, etc.). \n\nNormally, the environment variables themselves dictate whether a given URL is bypassed (i.e., if it matches a domain listed in the `NO_PROXY` or `no_proxy` environment variable, `get_environ_proxies` returns an empty dictionary `{}`). \n\nHowever, the `no_proxy` **keyword argument** acts as an explicit override. Its semantic significance is to allow programmatic callers to supply a custom \"bypass list\" directly, completely overriding whatever `no_proxy` values might be set in the system environment.\n\n### What Returning a Non-Empty Dictionary Indicates\n\nIf the `no_proxy` keyword argument is provided (making it a non-empty string or list/iterable representation, effectively parsed as a bypass condition) and the target URL matches a domain within that explicitly provided list, the function will determine that the request **should bypass the proxies**. \n\nConversely, if the URL does *not* match the domains specified in the keyword argument `no_proxy`, the function proceeds to fetch the standard environment proxies and returns a **non-empty dictionary** containing the applicable proxy mappings (e.g., `{'http': 'http://10.10.1.10:3128'}`). \n\nTherefore, returning a **non-empty dictionary** when the `no_proxy` override is applied indicates that:\n1. The explicit `no_proxy` override was evaluated against the target URL.\n2. The target URL **did not match** the domains/hosts specified in the override argument (meaning it is not being explicitly bypassed).\n3. Consequently, `requests` has fallen back to standard proxy resolution (using the environment variables for `http_proxy`, `https_proxy`, etc.) and found valid proxy routes that should handle the request.\n\n### Relevant Code Reference\n* **File:** `requests/utils.py`\n* **Function:** `get_environ_proxies(url, no_proxy=None)`",
+  "evidence": [],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 85,
+  "output_tokens": 515,
+  "latency_s": 4.086766958236694,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 16,
+    "completeness": 15,
+    "relevance": 18,
+    "clarity": 18,
+    "reasoning": 16,
+    "overall": 83,
+    "judge_tokens": 2225
+  }
+}

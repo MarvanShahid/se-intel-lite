@@ -1,0 +1,170 @@
+{
+  "config": {
+    "name": "B2",
+    "kind": "agent",
+    "tools": [
+      "search_entity",
+      "traverse_graph",
+      "retrieve_entity"
+    ],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "requests-001",
+  "question": "What assumptions about encoding representation does the test_pragmas method enforce when validating that get_encodings_from_content correctly extracts and normalizes character encoding declarations from HTTP content headers?",
+  "reference": "The test enforces that encoding names preserve their original case representation and are not normalized to lowercase.\n\nThe test (in `tests/test_utils.py`, lines 381-384) uses parametrized content with \"UTF-8\" in uppercase across HTML5 meta charset attributes, HTML4 pragma directives, XHTML declarations, and XML encoding declarations. It asserts that the extracted encoding is exactly `\"UTF-8\"` (uppercase), not `\"utf-8\"` or any other case variant.\n\nThe underlying function (`get_encodings_from_content` in `src/requests/utils.py`, lines 479-501) uses case-insensitive regex patterns (`re.I` flag) to find encoding declarations, but extracts the encoding value as it appears in the content without case normalization. The test enforces that this case-preserving behavior is maintained, ensuring that encoding names retain their original representation from the source content rather than being normalized to a standard case format.",
+  "system": "B2",
+  "repo": "requests",
+  "answer": "The `test_pragmas` method in `TestContentEncodingDetection` enforces assumptions that `get_encodings_from_content` correctly extracts and normalizes UTF-8 encoding declarations from various types of HTTP/HTML/XML content headers and meta tags, specifically:\n1. HTML5 meta charset attribute (e.g., `<meta charset=\"UTF-8\">`)\n2. HTML4 pragma directive (e.g., `<meta http-equiv=\"Content-type\" content=\"text/html;charset=UTF-8\">`)\n3. XHTML 1.x served with text/html MIME type (e.g., `<meta http-equiv=\"Content-type\" content=\"text/html;charset=UTF-8\" />`)\n4. XHTML 1.x served as XML (e.g., `<?xml version=\"1.0\" encoding=\"UTF-8\"?>`)\n\nFor all these variants, it expects exactly one encoding to be extracted, and that the extracted encoding is normalized/returned as `\"UTF-8\"`.",
+  "evidence": [
+    "tests/test_utils.py",
+    "tests/test_utils.py:TestContentEncodingDetection",
+    "tests/test_utils.py:TestContentEncodingDetection.test_pragmas"
+  ],
+  "tool_calls": 6,
+  "steps": 6,
+  "input_tokens": 17287,
+  "output_tokens": 393,
+  "latency_s": 63.664143085479736,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 1
+    },
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 2
+    },
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 3
+    },
+    {
+      "step": 1,
+      "thought": "Find the test_pragmas method in the codebase.",
+      "tool": "search_entity",
+      "args": {
+        "query": "test_pragmas",
+        "entity_type": "function"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'test_pragmas':\n- [function] tests/test_utils.py:TestContentEncodingDetection.test_pragmas (L381-384)  def test_pragmas(self, content):  <exact_name>\n- [function] tests/test_testserver.py:TestTestServer.test_basic (L12-28)  def test_basic(self):  <bm25_id>\n- [function] tests/tes",
+      "state": {
+        "visited": 8,
+        "retrieved": 0
+      }
+    },
+    {
+      "step": 2,
+      "thought": "Retrieve the source code of test_pragmas and surrounding context in tests/test_utils.py.",
+      "tool": "retrieve_entity",
+      "args": {
+        "entities": [
+          "tests/test_utils.py:TestContentEncodingDetection.test_pragmas"
+        ]
+      },
+      "ok": true,
+      "n_entities": 1,
+      "obs_preview": "## tests/test_utils.py:TestContentEncodingDetection.test_pragmas (function, L381-384)\n  381      def test_pragmas(self, content):\n  382          encodings = get_encodings_from_content(content)\n  383          assert len(encodings) == 1\n  384          assert encodings[0] == \"UTF-8\"",
+      "state": {
+        "visited": 8,
+        "retrieved": 1
+      }
+    },
+    {
+      "step": 3,
+      "thought": "Let's retrieve more of tests/test_utils.py around TestContentEncodingDetection to see how test_pragmas and `content` are parametrized or defined.",
+      "tool": "retrieve_entity",
+      "args": {
+        "entities": [
+          "tests/test_utils.py"
+        ]
+      },
+      "ok": true,
+      "n_entities": 1,
+      "obs_preview": "## tests/test_utils.py (file, 978 lines) outline:\n- [class] tests/test_utils.py:TestSuperLen (L50-153)  class TestSuperLen:\n- [class] tests/test_utils.py:TestGetNetrcAuth (L156-171)  class TestGetNetrcAuth:\n- [class] tests/test_utils.py:TestToKeyValList (L174-189)  class TestToKeyValList:\n- [class] ",
+      "state": {
+        "visited": 9,
+        "retrieved": 2
+      }
+    },
+    {
+      "step": 4,
+      "thought": "Retrieve TestContentEncodingDetection class from tests/test_utils.py to see all its test methods and fixtures/parametrizations.",
+      "tool": "search_entity",
+      "args": {},
+      "ok": false,
+      "n_entities": 0,
+      "obs_preview": "ERROR: bad arguments for search_entity: GraphTools.search_entity() missing 1 required positional argument: 'query'",
+      "state": {
+        "visited": 9,
+        "retrieved": 2
+      }
+    },
+    {
+      "step": 5,
+      "thought": "Search for TestContentEncodingDetection using search_entity with query.",
+      "tool": "search_entity",
+      "args": {
+        "query": "TestContentEncodingDetection",
+        "entity_type": "class"
+      },
+      "ok": true,
+      "n_entities": 3,
+      "obs_preview": "Found 3 entities for 'TestContentEncodingDetection':\n- [class] tests/test_utils.py:TestContentEncodingDetection (L363-392)  class TestContentEncodingDetection:  <exact_name>\n- [class] tests/test_utils.py:TestGuessJSONUTF (L395-427)  class TestGuessJSONUTF:  <bm25_code>\n- [class] src/requests/models.",
+      "state": {
+        "visited": 12,
+        "retrieved": 2
+      }
+    },
+    {
+      "step": 6,
+      "thought": "Retrieve the TestContentEncodingDetection class source code from tests/test_utils.py.",
+      "tool": "retrieve_entity",
+      "args": {
+        "entities": [
+          "tests/test_utils.py:TestContentEncodingDetection"
+        ]
+      },
+      "ok": true,
+      "n_entities": 1,
+      "obs_preview": "## tests/test_utils.py:TestContentEncodingDetection (class, L363-392)\n  363  class TestContentEncodingDetection:\n  364      def test_none(self):\n  365          encodings = get_encodings_from_content(\"\")\n  366          assert not len(encodings)\n  367  \n  368      @pytest.mark.parametrize(\n  369      ",
+      "state": {
+        "visited": 12,
+        "retrieved": 3
+      }
+    },
+    {
+      "step": 6,
+      "action": "finish",
+      "thought": "Finish and answer the question based on the code retrieved.",
+      "n_cited": 1,
+      "verification": "off"
+    }
+  ],
+  "revisions": 0,
+  "cited": 1,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 7,
+    "completeness": 8,
+    "relevance": 15,
+    "clarity": 16,
+    "reasoning": 8,
+    "overall": 54,
+    "judge_tokens": 1714
+  }
+}

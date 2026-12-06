@@ -1,0 +1,134 @@
+{
+  "config": {
+    "name": "B2",
+    "kind": "agent",
+    "tools": [
+      "search_entity",
+      "traverse_graph",
+      "retrieve_entity"
+    ],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "requests-004",
+  "question": "What is the architectural distinction in the TestGuessJSONUTF class between BOM-based encoding detection and raw byte-pattern detection that ensures correct UTF variant identification across the utility layer?",
+  "reference": "The architectural distinction in the test class that validates UTF encoding detection for JSON data (`TestGuessJSONUTF` in `tests/test_utils.py`) between the detection method that checks for byte order marks and the detection method that analyzes null byte patterns is a priority-based two-stage detection system that ensures correct UTF variant identification.\n\n**BOM-based detection (first stage, takes precedence):**\n- Implemented in `guess_json_utf` (lines 955-960 in `src/requests/utils.py`)\n- Checks for BOM markers at the start of the data sample (first 2-4 bytes)\n- Returns generic encoding names when BOM is present: \"utf-16\" or \"utf-32\" (not specific endianness variants)\n- Validated by `test_guess_by_bom` (lines 425-427), which encodes data with `\\ufeff{}` and expects generic encoding names\n\n**Raw byte-pattern detection (fallback stage):**\n- Implemented in `guess_json_utf` (lines 961-976 in `src/requests/utils.py`)\n- Only executes when no BOM is detected\n- Analyzes null byte patterns in the first 4 bytes by counting nulls and checking their positions\n- Can detect specific endianness variants: \"utf-16-be\", \"utf-16-le\", \"utf-32-be\", \"utf-32-le\"\n- Validated by `test_encoded` (lines 409-411), which encodes data without BOM and expects exact encoding names including endianness\n\n**The architectural distinction:**\n1. **Priority/Order**: BOM detection executes first and takes precedence; byte-pattern detection is a fallback\n2. **Return value specificity**: BOM detection returns generic encoding names, while byte-pattern detection returns specific endianness variants\n3. **Detection strategy**: BOM detection relies on explicit markers, while byte-pattern detection uses structural analysis of null byte distribution\n\nThis two-stage approach ensures correct UTF variant identification: when a BOM is present, it provides definitive encoding information; when absent, the byte-pattern analysis can still determine the encoding variant by examining the data structure, which is critical for JSON parsing in the utility layer (used in `models.py` line 962 for response JSON decoding).",
+  "system": "B2",
+  "repo": "requests",
+  "answer": "",
+  "evidence": [
+    "src/requests/utils.py:guess_json_utf",
+    "tests/test_utils.py:TestGuessJSONUTF"
+  ],
+  "tool_calls": 4,
+  "steps": 4,
+  "input_tokens": 8396,
+  "output_tokens": 693,
+  "latency_s": 27.995125770568848,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 1
+    },
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 2
+    },
+    {
+      "step": 1,
+      "thought": "Search for TestGuessJSONUTF class in the codebase",
+      "tool": "search_entity",
+      "args": {
+        "query": "TestGuessJSONUTF",
+        "entity_type": "class"
+      },
+      "ok": true,
+      "n_entities": 5,
+      "obs_preview": "Found 5 entities for 'TestGuessJSONUTF':\n- [class] tests/test_utils.py:TestGuessJSONUTF (L395-427)  class TestGuessJSONUTF:  <exact_name>\n- [class] tests/test_utils.py:TestGuessFilename (L310-329)  class TestGuessFilename:  <bm25_id>\n- [class] tests/test_testserver.py:TestTestServer (L11-162)  class",
+      "state": {
+        "visited": 5,
+        "retrieved": 0
+      }
+    },
+    {
+      "step": 2,
+      "thought": "Retrieve the source code of TestGuessJSONUTF in tests/test_utils.py",
+      "tool": "retrieve_entity",
+      "args": {
+        "entities": [
+          "tests/test_utils.py:TestGuessJSONUTF"
+        ]
+      },
+      "ok": true,
+      "n_entities": 1,
+      "obs_preview": "## tests/test_utils.py:TestGuessJSONUTF (class, L395-427)\n  395  class TestGuessJSONUTF:\n  396      @pytest.mark.parametrize(\n  397          \"encoding\",\n  398          (\n  399              \"utf-32\",\n  400              \"utf-8-sig\",\n  401              \"utf-16\",\n  402              \"utf-8\",\n  403       ",
+      "state": {
+        "visited": 5,
+        "retrieved": 1
+      }
+    },
+    {
+      "step": 3,
+      "thought": "Now search for `guess_json_utf` function to understand the implementation and the architectural distinction between BOM-based encoding detection and raw byte-pattern detection.",
+      "tool": "search_entity",
+      "args": {
+        "query": "guess_json_utf",
+        "entity_type": "function"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'guess_json_utf':\n- [function] src/requests/utils.py:guess_json_utf (L947-976)  def guess_json_utf(data):  <exact_name>\n- [function] tests/test_utils.py:TestGuessJSONUTF.test_bad_utf_like_encoding (L413-414)  def test_bad_utf_like_encoding(self):  <bm25_id>\n- [function] tests/te",
+      "state": {
+        "visited": 13,
+        "retrieved": 1
+      }
+    },
+    {
+      "step": 4,
+      "thought": "Retrieve the source code of `guess_json_utf` in `src/requests/utils.py`.",
+      "tool": "retrieve_entity",
+      "args": {
+        "entities": [
+          "src/requests/utils.py:guess_json_utf"
+        ]
+      },
+      "ok": true,
+      "n_entities": 1,
+      "obs_preview": "## src/requests/utils.py:guess_json_utf (function, L947-976)\n  947  def guess_json_utf(data):\n  948      \"\"\"\n  949      :rtype: str\n  950      \"\"\"\n  951      # JSON always starts with two ASCII characters, so detection is as\n  952      # easy as counting the nulls and from their location and count\n ",
+      "state": {
+        "visited": 13,
+        "retrieved": 2
+      }
+    },
+    {
+      "step": 4,
+      "action": "finish",
+      "thought": "I have successfully retrieved and analyzed both `TestGuessJSONUTF` in `tests/test_utils.py` and the `guess_json_utf` implementation in `src/requests/utils.py`. I can now answer the question explaining the architectural distinction between BOM-based encoding detection and raw byte-pattern detection.",
+      "n_cited": 0,
+      "verification": "off"
+    }
+  ],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 1,
+    "completeness": 1,
+    "relevance": 1,
+    "clarity": 1,
+    "reasoning": 1,
+    "overall": 5,
+    "empty": true
+  }
+}

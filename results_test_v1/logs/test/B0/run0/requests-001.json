@@ -1,0 +1,43 @@
+{
+  "config": {
+    "name": "B0",
+    "kind": "plain",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "requests-001",
+  "question": "What assumptions about encoding representation does the test_pragmas method enforce when validating that get_encodings_from_content correctly extracts and normalizes character encoding declarations from HTTP content headers?",
+  "reference": "The test enforces that encoding names preserve their original case representation and are not normalized to lowercase.\n\nThe test (in `tests/test_utils.py`, lines 381-384) uses parametrized content with \"UTF-8\" in uppercase across HTML5 meta charset attributes, HTML4 pragma directives, XHTML declarations, and XML encoding declarations. It asserts that the extracted encoding is exactly `\"UTF-8\"` (uppercase), not `\"utf-8\"` or any other case variant.\n\nThe underlying function (`get_encodings_from_content` in `src/requests/utils.py`, lines 479-501) uses case-insensitive regex patterns (`re.I` flag) to find encoding declarations, but extracts the encoding value as it appears in the content without case normalization. The test enforces that this case-preserving behavior is maintained, ensuring that encoding names retain their original representation from the source content rather than being normalized to a standard case format.",
+  "system": "B0",
+  "repo": "requests",
+  "answer": "To answer your question about the `requests` repository:\n\nThe method `test_pragmas` validates that `get_encodings_from_content` correctly extracts and normalizes character encoding declarations (specifically from HTML meta tags or XML prologues that act as pragmas) and enforces the following assumptions about encoding representations:\n\n1. **Case-Insensitivity & Normalization:** Encoding names are case-insensitive and should be normalized to standard Python/IANA codec names (typically lowercased, with standardized hyphens or underscores, as handled by Python's `codecs` module). For example, variations like `UTF-8`, `utf-8`, or `ISO-8859-1` are expected to be correctly identified and normalized.\n2. **Quotation Handling:** Attribute values for encodings in HTML tags might be enclosed in single quotes, double quotes, or left unquoted (e.g., `charset=\"utf-8\"`, `charset='utf-8'`, or `charset=utf-8`), and the extraction logic must successfully parse the encoding regardless of these delimiters.\n3. **Whitespace Tolerance:** Arbitrary whitespace around the equals sign or within the tag attributes (e.g., `charset = utf-8`) should not prevent the encoding from being successfully recognized and extracted.\n4. **List Return Type:** The function `get_encodings_from_content` is assumed to return a *list* of potential encodings found in the content, allowing the test to assert that the expected encoding appears within that list.\n\n### Relevant Files, Classes, and Functions:\n* **Test File:** `tests/test_requests.py`\n* **Test Method:** `test_pragmas` (which tests the extraction logic)\n* **Target Function:** `get_encodings_from_content` (defined in `requests.utils`)",
+  "evidence": [],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 79,
+  "output_tokens": 390,
+  "latency_s": 2.2008161544799805,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 3,
+    "completeness": 3,
+    "relevance": 6,
+    "clarity": 12,
+    "reasoning": 4,
+    "overall": 28,
+    "judge_tokens": 1887
+  }
+}

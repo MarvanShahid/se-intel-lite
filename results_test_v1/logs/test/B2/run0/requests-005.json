@@ -1,0 +1,252 @@
+{
+  "config": {
+    "name": "B2",
+    "kind": "agent",
+    "tools": [
+      "search_entity",
+      "traverse_graph",
+      "retrieve_entity"
+    ],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "requests-005",
+  "question": "What are the critical environmental prerequisites for the TestRequests test methods that involve SSL/TLS operations to execute without failures, and how do these methods depend on external system resources?",
+  "reference": "The critical environmental prerequisites for test methods that perform secure HTTP operations in the requests library test suite are:\n\n**1. External test server dependencies:**\n- **pytest-httpbin** (version 2.1.0): Provides `httpbin` and `httpbin_secure` fixtures that start local HTTP and HTTPS test servers. These fixtures are used by tests like `test_pyopenssl_redirect`, `test_invalid_ca_certificate_path`, `test_invalid_ssl_certificate_files`, and `test_certificate_failure` (lines 956-1058 in `tests/test_requests.py`).\n- **trustme library**: Required for the `nosan_server` fixture (defined in `tests/conftest.py` lines 36-58), which creates a local HTTPS server with a certificate that has only a commonName (no subjectAltName). This fixture is used by `test_https_warnings` (line 1026).\n\n**2. Certificate file dependencies:**\nTests require pre-generated certificate files in the `tests/certs/` directory:\n- **Expired certificates**: `tests/certs/expired/server/server.pem` and `server.key` for server certificates, and `tests/certs/expired/ca/ca.crt` for the certificate authority (used in `test_different_connection_pool_for_tls_settings_verify_True` and related tests, lines 2874-2936).\n- **Valid certificates**: `tests/certs/valid/server/server.pem`, `server.key`, and `tests/certs/valid/ca/ca.crt` (used in `test_different_connection_pool_for_tls_settings_verify_bundle_unexpired_cert`, line 2938).\n- **Mutual TLS certificates**: `tests/certs/mtls/client/client.pem` and `client.key` (used in `test_different_connection_pool_for_mtls_settings`, line 2970).\n\n**3. SSL/TLS library support:**\nTests check for SSL support via runtime flags:\n- **HAS_MODERN_SSL**: Indicates Python's `ssl` module has `SSLContext` (Python 3.4+). Checked at lines 67-73.\n- **HAS_PYOPENSSL**: Indicates pyOpenSSL is available (checked at lines 75-79). Some tests like `test_https_warnings` (line 1029) conditionally behave differently based on these flags.\n\n**4. Local network resources:**\n- **TLSServer class** (`tests/testserver/server.py` lines 138-177): Creates local TLS-enabled test servers that bind to `localhost` on dynamically assigned ports. Tests like `test_different_connection_pool_for_tls_settings_verify_True` (line 2885) instantiate this server, which requires:\n  - Available localhost ports\n  - Ability to bind sockets\n  - Threading support for concurrent server operation\n\n**5. File system access:**\nTests need read access to certificate files and the ability to create temporary directories (via `tmp_path_factory` in the `nosan_server` fixture).\n\n**6. Python standard library modules:**\n- `ssl` module for SSL/TLS context creation\n- `threading` for concurrent server operation\n- `socket` for network operations\n- `select` for socket readiness checking (in `TLSServer`)\n\nThese prerequisites ensure tests can create local HTTPS servers, validate certificate handling, test SSL verification scenarios, and exercise mutual TLS authentication without depending on external internet services.",
+  "system": "B2",
+  "repo": "requests",
+  "answer": "Based on the test methods involving SSL/TLS operations in `TestRequests` (such as `test_invalid_ssl_certificate_files`, `test_certificate_failure`, `test_invalid_ca_certificate_path`, and `test_pyopenssl_redirect`), the critical environmental prerequisites and dependencies on external system resources include:\n\n1. **Secure HTTP Server (`httpbin_secure` fixture)**: The tests depend on a running secure HTTP/HTTPS server (provided by pytest-httpbin via the `httpbin_secure` fixture) capable of handling TLS/SSL connections and returning responses or status codes.\n2. **Custom CA Certificate Bundles (`httpbin_ca_bundle` fixture)**: Operations requiring certificate verification against the local test server's custom/self-signed certificate rely on specific CA certificate bundle paths provided by test fixtures.\n3. **Filesystem Paths (`cert`, `verify`)**: Tests validating error handling for SSL/TLS rely on checking specific filesystem path inputs (e.g., non-existent paths like `/garbage`) to ensure `IOError` or appropriate exceptions are raised when TLS certificate or key files cannot be found.",
+  "evidence": [
+    "tests/test_requests.py:TestRequests.test_certificate_failure",
+    "tests/test_requests.py:TestRequests.test_invalid_ca_certificate_path",
+    "tests/test_requests.py:TestRequests.test_invalid_ssl_certificate_files",
+    "tests/test_requests.py:TestRequests.test_pyopenssl_redirect"
+  ],
+  "tool_calls": 11,
+  "steps": 12,
+  "input_tokens": 33818,
+  "output_tokens": 1158,
+  "latency_s": 58.65395760536194,
+  "budget_exhausted": true,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 1
+    },
+    {
+      "step": 0,
+      "error": "empty_reply_retry",
+      "n": 2
+    },
+    {
+      "step": 1,
+      "thought": "Search for TestRequests class or file containing SSL/TLS tests in the requests repository.",
+      "tool": "search_entity",
+      "args": {
+        "query": "TestRequests",
+        "entity_type": "class"
+      },
+      "ok": true,
+      "n_entities": 1,
+      "obs_preview": "Found 1 entities for 'TestRequests':\n- [class] tests/test_requests.py:TestRequests (L82-2274)  class TestRequests:  <exact_name>",
+      "state": {
+        "visited": 1,
+        "retrieved": 0
+      }
+    },
+    {
+      "step": 2,
+      "error": "invalid_json",
+      "raw": " hormonal error check; let's retrieve the TestRequests methods or search for SSL/TLS tests inside tests/test_requests.py."
+    },
+    {
+      "step": 3,
+      "thought": "Search for methods or tests involving ssl, cert, or tls within TestRequests in tests/test_requests.py.",
+      "tool": "search_entity",
+      "args": {},
+      "ok": false,
+      "n_entities": 0,
+      "obs_preview": "ERROR: bad arguments for search_entity: GraphTools.search_entity() missing 1 required positional argument: 'query'",
+      "state": {
+        "visited": 1,
+        "retrieved": 0
+      }
+    },
+    {
+      "step": 4,
+      "thought": "Search for functions or methods related to ssl or cert in tests/test_requests.py using search_entity with correct args format.",
+      "tool": "search_entity",
+      "args": {
+        "query": "ssl",
+        "entity_type": "function"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'ssl':\n- [function] tests/test_help.py:test_system_ssl (L6-8)  def test_system_ssl():  <bm25_id>\n- [function] tests/test_requests.py:TestRequests.test_invalid_ssl_certificate_files (L969-983)  def test_invalid_ssl_certificate_files(self, httpbin_secure):  <bm25_id>\n- [function] ",
+      "state": {
+        "visited": 9,
+        "retrieved": 0
+      }
+    },
+    {
+      "step": 5,
+      "thought": "Let's search for more SSL/TLS related test methods in TestRequests using search_entity or traverse_graph.",
+      "tool": "search_entity",
+      "args": {
+        "query": "test_.*ssl",
+        "entity_type": "function"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'test_.*ssl':\n- [function] tests/test_help.py:test_system_ssl (L6-8)  def test_system_ssl():  <bm25_id>\n- [function] tests/test_requests.py:TestRequests.test_invalid_ssl_certificate_files (L969-983)  def test_invalid_ssl_certificate_files(self, httpbin_secure):  <bm25_id>\n- [fun",
+      "state": {
+        "visited": 15,
+        "retrieved": 0
+      }
+    },
+    {
+      "step": 6,
+      "thought": "Search for cert or tls test methods in tests/test_requests.py",
+      "tool": "search_entity",
+      "args": {
+        "query": "cert",
+        "entity_type": "function"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'cert':\n- [function] src/requests/adapters.py:HTTPAdapter.cert_verify (L280-334)  def cert_verify(self, conn, url, verify, cert):  <bm25_id>\n- [function] tests/test_requests.py:TestRequests.test_env_cert_bundles (L1010-1016)  def test_env_cert_bundles(self, httpbin, env, expecte",
+      "state": {
+        "visited": 23,
+        "retrieved": 0
+      }
+    },
+    {
+      "step": 7,
+      "thought": "Let's retrieve `tests/test_requests.py:TestRequests.test_invalid_ssl_certificate_files` and `tests/test_requests.py:TestRequests.test_certificate_failure` to inspect what environmental prerequisites and external system resources they use.",
+      "tool": "retrieve_entity",
+      "args": {
+        "entities": [
+          "tests/test_requests.py:TestRequests.test_invalid_ssl_certificate_files",
+          "tests/test_requests.py:TestRequests.test_certificate_failure"
+        ]
+      },
+      "ok": true,
+      "n_entities": 2,
+      "obs_preview": "## tests/test_requests.py:TestRequests.test_invalid_ssl_certificate_files (function, L969-983)\n  969      def test_invalid_ssl_certificate_files(self, httpbin_secure):\n  970          INVALID_PATH = \"/garbage\"\n  971          with pytest.raises(IOError) as e:\n  972              requests.get(httpbin_se",
+      "state": {
+        "visited": 23,
+        "retrieved": 2
+      }
+    },
+    {
+      "step": 8,
+      "thought": "Let's search for other SSL or TLS methods in TestRequests or related test files to gather more context on SSL/TLS tests.",
+      "tool": "search_entity",
+      "args": {
+        "query": "httpbin_secure",
+        "entity_type": "function"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'httpbin_secure':\n- [function] tests/conftest.py:httpbin_secure (L31-32)  def httpbin_secure(httpbin_secure):  <exact_name>\n- [function] tests/conftest.py:httpbin (L26-27)  def httpbin(httpbin):  <bm25_id>\n- [function] tests/test_requests.py:TestRequests.test_pyopenssl_redirect ",
+      "state": {
+        "visited": 29,
+        "retrieved": 2
+      }
+    },
+    {
+      "step": 9,
+      "thought": "Let's retrieve `tests/test_requests.py:TestRequests.test_invalid_ca_certificate_path` and `tests/test_requests.py:TestRequests.test_pyopenssl_redirect` as well.",
+      "tool": "retrieve_entity",
+      "args": {
+        "entities": [
+          "tests/test_requests.py:TestRequests.test_invalid_ca_certificate_path",
+          "tests/test_requests.py:TestRequests.test_pyopenssl_redirect"
+        ]
+      },
+      "ok": true,
+      "n_entities": 2,
+      "obs_preview": "## tests/test_requests.py:TestRequests.test_invalid_ca_certificate_path (function, L959-967)\n  959      def test_invalid_ca_certificate_path(self, httpbin_secure):\n  960          INVALID_PATH = \"/garbage\"\n  961          with pytest.raises(IOError) as e:\n  962              requests.get(httpbin_secure",
+      "state": {
+        "visited": 29,
+        "retrieved": 4
+      }
+    },
+    {
+      "step": 10,
+      "thought": "Let's check other tests in TestRequests involving SSL/TLS. Let's search for fixtures or methods mentioning `httpbin_ca_bundle` or `verify` or `cert` in `tests/test_requests.py`.",
+      "tool": "search_entity",
+      "args": {
+        "query": "httpbin_ca_bundle",
+        "entity_type": "function"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'httpbin_ca_bundle':\n- [function] tests/conftest.py:httpbin (L26-27)  def httpbin(httpbin):  <bm25_id>\n- [function] tests/conftest.py:httpbin_secure (L31-32)  def httpbin_secure(httpbin_secure):  <bm25_id>\n- [function] tests/test_requests.py:TestRequests.test_invalid_ca_certific",
+      "state": {
+        "visited": 29,
+        "retrieved": 4
+      }
+    },
+    {
+      "step": 11,
+      "thought": "Let's retrieve `tests/conftest.py` around `httpbin_secure` and `httpbin_ca_bundle` to see what external system resources and prerequisites they provide/depend on.",
+      "tool": "search_entity",
+      "args": {
+        "query": "httpbin_ca_bundle",
+        "entity_type": "file"
+      },
+      "ok": true,
+      "n_entities": 0,
+      "obs_preview": "No entities found for 'httpbin_ca_bundle'. Try other keywords or identifiers.",
+      "state": {
+        "visited": 29,
+        "retrieved": 4
+      }
+    },
+    {
+      "step": 12,
+      "thought": "Search for conftest.py using search_entity.",
+      "tool": "search_entity",
+      "args": {
+        "query": "conftest.py",
+        "entity_type": "file"
+      },
+      "ok": true,
+      "n_entities": 8,
+      "obs_preview": "Found 8 entities for 'conftest.py':\n- [file] tests/conftest.py (L1-59)  <bm25_id>\n- [file] setup.py (L1-108)  <bm25_id>\n- [file] docs/conf.py (L1-387)  <bm25_id>\n- [file] tests/__init__.py (L1-15)  <bm25_id>\n- [file] tests/compat.py (L1-24)  <bm25_id>\n- [file] tests/utils.py (L1-18)  <bm25_id>\n- [fi",
+      "state": {
+        "visited": 37,
+        "retrieved": 4
+      }
+    },
+    {
+      "step": 12,
+      "action": "finish",
+      "thought": "Finish and answer the question based on retrieved test methods and context.",
+      "n_cited": 4,
+      "verification": "off"
+    }
+  ],
+  "revisions": 0,
+  "cited": 4,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 12,
+    "completeness": 7,
+    "relevance": 14,
+    "clarity": 15,
+    "reasoning": 11,
+    "overall": 59,
+    "judge_tokens": 2334
+  }
+}

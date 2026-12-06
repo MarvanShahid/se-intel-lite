@@ -1,0 +1,177 @@
+{
+  "config": {
+    "name": "P",
+    "kind": "agent",
+    "tools": [
+      "search_entity",
+      "traverse_graph",
+      "retrieve_entity",
+      "run_quality",
+      "get_hotspots",
+      "get_risk"
+    ],
+    "max_hops": 3,
+    "qa_prompt": true,
+    "verify_citations": true,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "pytest-015",
+  "question": "How would you refactor a minimal test function like test_1 to implement a parameterized testing strategy that maintains backward compatibility while enabling data-driven test execution across multiple input scenarios?",
+  "reference": "Based on my exploration of the pytest repository, here's how to refactor a minimal test function with no parameters to use the parametrize marker while maintaining backward compatibility:\n\n**1. Basic Refactoring Pattern:**\n\nStart with a minimal test function:\n```python\ndef test_1():\n    assert some_condition\n```\n\nRefactor it to use `@pytest.mark.parametrize`:\n```python\n@pytest.mark.parametrize(\"input_value,expected\", [(value1, result1), (value2, result2)])\ndef test_1(input_value, expected):\n    assert some_function(input_value) == expected\n```\n\n**2. Backward Compatibility Considerations:**\n\nThe pytest framework maintains backward compatibility through several mechanisms:\n\n- **Test Discovery**: Parameterized tests are still discovered by pytest's collection mechanism (defined in `src/_pytest/python.py`). The test function name remains the same, so existing test selectors (like `-k test_1`) still work.\n\n- **Test IDs**: pytest automatically generates test IDs for parameterized tests (e.g., `test_1[value1-result1]`, `test_1[value2-result2]`), allowing you to run specific parameter combinations while maintaining the original test name structure.\n\n- **Fixture Compatibility**: The refactored test can still use existing fixtures. Parameterized arguments are handled through the `pytest_generate_tests` hook (in `src/_pytest/python.py:112-114`), which processes `@pytest.mark.parametrize` markers and generates test instances.\n\n**3. Implementation Details:**\n\nThe parametrization is implemented through:\n- The `@pytest.mark.parametrize` decorator (defined in `src/_pytest/mark/structures.py`)\n- The `pytest_generate_tests` hook that processes parametrize markers during test collection\n- The `Metafunc.parametrize()` method that generates multiple test function instances\n\n**4. Data-Driven Execution:**\n\nThe parametrize marker enables data-driven execution by:\n- Accepting multiple parameter sets in the `argvalues` argument\n- Generating separate test instances for each parameter combination\n- Allowing stacking of multiple `@pytest.mark.parametrize` decorators for cartesian product combinations\n- Supporting indirect parametrization through fixtures for more complex setups\n\n**5. Example from Repository:**\n\nThe documentation (`doc/en/how-to/parametrize.rst`) shows this pattern:\n```python\n@pytest.mark.parametrize(\"test_input,expected\", [(\"3+5\", 8), (\"2+4\", 6), (\"6*9\", 42)])\ndef test_eval(test_input, expected):\n    assert eval(test_input) == expected\n```\n\nThis refactoring maintains backward compatibility because:\n- The test function name (`test_eval`) remains unchanged\n- Existing test runners and CI/CD pipelines can still find and execute the test\n- The test can be selected using `-k test_eval` to run all parameterized variants\n- Individual parameter combinations can be selected using their generated IDs\n\nThe key is that pytest treats each parameter combination as a separate test instance while preserving the original test function's identity and discoverability.",
+  "system": "P",
+  "repo": "pytest",
+  "answer": "To refactor a minimal test function like `test_1` to implement a parameterized testing strategy that maintains backward compatibility while enabling data-driven test execution, you can use the `pytest.mark.parametrize` decorator (defined via src/_pytest/mark/structures.py:_ParametrizeMarkDecorator). \n\nStep-by-step mechanism:\n1. **Identify parameters and values**: Define the input arguments (e.g., `input_val, expected`) and a list/iterable of test scenarios as tuples or `ParameterSet` objects.\n2. **Apply the decorator**: Decorate the test function with `@pytest.mark.parametrize(argnames, argvalues)`. This instructs pytest to generate multiple test invocations—one for each scenario in `argvalues`—from the single test function definition.\n3. **Maintain backward compatibility**: If existing consumers or callers rely on running the test function without arguments or with default values, you can either keep default parameter values or provide a fallback/default scenario within the parameter list so that calling `test_1()` directly or via default test discovery continues to work seamlessly without breaking changes.",
+  "evidence": [
+    "src/_pytest/mark/structures.py:_ParametrizeMarkDecorator"
+  ],
+  "tool_calls": 6,
+  "steps": 9,
+  "input_tokens": 17456,
+  "output_tokens": 497,
+  "latency_s": 46.48396015167236,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "step": 1,
+      "error": "invalid_json",
+      "raw": ""
+    },
+    {
+      "step": 2,
+      "error": "invalid_json",
+      "raw": ""
+    },
+    {
+      "step": 3,
+      "thought": "Search for parametrize in pytest to see how pytest implements parameterized testing.",
+      "tool": "search_entity",
+      "args": {
+        "query": "parametrize",
+        "entity_type": "function",
+        "top_k": 5
+      },
+      "ok": true,
+      "n_entities": 5,
+      "obs_preview": "Found 5 entities for 'parametrize':\n- [function] src/_pytest/python.py:Metafunc.parametrize (L1163-1351)  def parametrize(  <exact_name>\n- [function] testing/python/metafunc.py:TestMetafunc.test_parametrize_empty_list.MockConfig.pytest_make_parametrize_id (L275-276)  def pytest_make_parametrize_id(s",
+      "state": {
+        "visited": 5,
+        "retrieved": 0
+      }
+    },
+    {
+      "step": 4,
+      "error": "invalid_json",
+      "raw": ""
+    },
+    {
+      "step": 5,
+      "thought": "Search for parametrize mark decorator in pytest.",
+      "tool": "search_entity",
+      "args": {
+        "query": "def parametrize",
+        "entity_type": "function",
+        "top_k": 5
+      },
+      "ok": true,
+      "n_entities": 5,
+      "obs_preview": "Found 5 entities for 'def parametrize':\n- [function] src/_pytest/fixtures.py:FixtureDef.__init__ (L983-1043)  def __init__(  <bm25_id>\n- [function] src/_pytest/fixtures.py:FixtureDef.scope (L1046-1048)  def scope(self) -> _ScopeName:  <bm25_id>\n- [function] src/_pytest/fixtures.py:FixtureDef.addfina",
+      "state": {
+        "visited": 10,
+        "retrieved": 0
+      }
+    },
+    {
+      "step": 6,
+      "thought": "Search for the mark.parametrize decorator or function in pytest.",
+      "tool": "search_entity",
+      "args": {
+        "query": "parametrize",
+        "entity_type": "",
+        "top_k": 5
+      },
+      "ok": true,
+      "n_entities": 5,
+      "obs_preview": "Found 5 entities for 'parametrize':\n- [function] src/_pytest/python.py:Metafunc.parametrize (L1163-1351)  def parametrize(  <exact_name>\n- [function] testing/python/metafunc.py:TestMetafunc.test_parametrize_empty_list.MockConfig.pytest_make_parametrize_id (L275-276)  def pytest_make_parametrize_id(s",
+      "state": {
+        "visited": 10,
+        "retrieved": 0
+      }
+    },
+    {
+      "step": 7,
+      "thought": "Search for parametrize decorator in python codebase.",
+      "tool": "search_entity",
+      "args": {
+        "query": "def pytest_generate_tests",
+        "entity_type": "function",
+        "top_k": 5
+      },
+      "ok": true,
+      "n_entities": 5,
+      "obs_preview": "Found 5 entities for 'def pytest_generate_tests':\n- [function] src/_pytest/hookspec.py:pytest_generate_tests (L586-598)  def pytest_generate_tests(metafunc: Metafunc) -> None:  <bm25_id>\n- [function] src/_pytest/python.py:pytest_generate_tests (L112-114)  def pytest_generate_tests(metafunc: Metafunc",
+      "state": {
+        "visited": 15,
+        "retrieved": 0
+      }
+    },
+    {
+      "step": 8,
+      "thought": "Search for pytest.mark.parametrize.",
+      "tool": "search_entity",
+      "args": {
+        "query": "mark.parametrize",
+        "entity_type": "",
+        "top_k": 5
+      },
+      "ok": true,
+      "n_entities": 5,
+      "obs_preview": "Found 5 entities for 'mark.parametrize':\n- [function] src/_pytest/python.py:Metafunc.parametrize (L1163-1351)  def parametrize(  <exact_name>\n- [class] src/_pytest/mark/structures.py:_ParametrizeMarkDecorator (L511-522)  class _ParametrizeMarkDecorator(MarkDecorator):  <bm25_id>\n- [function] src/_py",
+      "state": {
+        "visited": 18,
+        "retrieved": 0
+      }
+    },
+    {
+      "step": 9,
+      "thought": "Retrieve _ParametrizeMarkDecorator to understand how pytest's parameterization mark is defined and used.",
+      "tool": "retrieve_entity",
+      "args": {
+        "entities": [
+          "src/_pytest/mark/structures.py:_ParametrizeMarkDecorator"
+        ]
+      },
+      "ok": true,
+      "n_entities": 1,
+      "obs_preview": "## src/_pytest/mark/structures.py:_ParametrizeMarkDecorator (class, L511-522)\n  511      class _ParametrizeMarkDecorator(MarkDecorator):\n  512          def __call__(  # type: ignore[override]\n  513              self,\n  514              argnames: str | Sequence[str],\n  515              argvalues: Ite",
+      "state": {
+        "visited": 18,
+        "retrieved": 1
+      }
+    },
+    {
+      "step": 9,
+      "action": "finish",
+      "thought": "Finish the explanation of how to refactor a minimal test function like test_1 using pytest.mark.parametrize while maintaining backward compatibility.",
+      "n_cited": 1,
+      "verification": "passed"
+    }
+  ],
+  "revisions": 0,
+  "cited": 1,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 15,
+    "completeness": 12,
+    "relevance": 16,
+    "clarity": 16,
+    "reasoning": 14,
+    "overall": 73,
+    "judge_tokens": 2206
+  }
+}

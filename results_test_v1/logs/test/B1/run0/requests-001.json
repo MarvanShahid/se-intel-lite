@@ -1,0 +1,65 @@
+{
+  "config": {
+    "name": "B1",
+    "kind": "rag",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "requests-001",
+  "question": "What assumptions about encoding representation does the test_pragmas method enforce when validating that get_encodings_from_content correctly extracts and normalizes character encoding declarations from HTTP content headers?",
+  "reference": "The test enforces that encoding names preserve their original case representation and are not normalized to lowercase.\n\nThe test (in `tests/test_utils.py`, lines 381-384) uses parametrized content with \"UTF-8\" in uppercase across HTML5 meta charset attributes, HTML4 pragma directives, XHTML declarations, and XML encoding declarations. It asserts that the extracted encoding is exactly `\"UTF-8\"` (uppercase), not `\"utf-8\"` or any other case variant.\n\nThe underlying function (`get_encodings_from_content` in `src/requests/utils.py`, lines 479-501) uses case-insensitive regex patterns (`re.I` flag) to find encoding declarations, but extracts the encoding value as it appears in the content without case normalization. The test enforces that this case-preserving behavior is maintained, ensuring that encoding names retain their original representation from the source content rather than being normalized to a standard case format.",
+  "system": "B1",
+  "repo": "requests",
+  "answer": "Based on the provided code, `test_pragmas` validates `get_encodings_from_content` against HTML and XML content strings containing various charset declarations (such as HTML5 meta charset attributes, HTML4 pragma directives, XHTML directives, and XML declarations). \n\nSpecifically, the test enforces the assumption that:\n1. Exactly one encoding is returned (`assert len(encodings) == 1`).\n2. The extracted encoding is correctly normalized and matched to `\"UTF-8\"` (`assert encodings[0] == \"UTF-8\"`).\n\nRelevant file, class, and method:\n* `tests/test_utils.py:TestContentEncodingDetection.test_pragmas`",
+  "evidence": [
+    "tests/test_utils.py:TestContentEncodingDetection.test_pragmas",
+    "tests/test_utils.py:TestContentEncodingDetection",
+    "tests/test_utils.py:TestContentEncodingDetection.test_none",
+    "src/requests/utils.py:get_unicode_from_response",
+    "src/requests/utils.py:get_encoding_from_headers",
+    "tests/test_utils.py:test_get_encoding_from_headers",
+    "tests/test_utils.py:TestContentEncodingDetection.test_precedence",
+    "tests/test_requests.py:TestRequests.test_stream_with_auth_does_not_set_transfer_encoding_header"
+  ],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 1403,
+  "output_tokens": 148,
+  "latency_s": 1.365785837173462,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [
+    {
+      "retrieved": [
+        "tests/test_utils.py:TestContentEncodingDetection.test_pragmas",
+        "tests/test_utils.py:TestContentEncodingDetection",
+        "tests/test_utils.py:TestContentEncodingDetection.test_none",
+        "src/requests/utils.py:get_unicode_from_response",
+        "src/requests/utils.py:get_encoding_from_headers",
+        "tests/test_utils.py:test_get_encoding_from_headers",
+        "tests/test_utils.py:TestContentEncodingDetection.test_precedence",
+        "tests/test_requests.py:TestRequests.test_stream_with_auth_does_not_set_transfer_encoding_header"
+      ]
+    }
+  ],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 15,
+    "completeness": 12,
+    "relevance": 18,
+    "clarity": 18,
+    "reasoning": 14,
+    "overall": 77,
+    "judge_tokens": 1649
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "config": {
+    "name": "B0",
+    "kind": "plain",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "pytest-000",
+  "question": "What is the execution semantics encoded by the return value from `pytester.runpytest_subprocess()`, and what specific exit code semantics does the `.ret` attribute represent in the context of pytest's test execution model?",
+  "reference": "The `runpytest_subprocess()` method (defined in `src/_pytest/pytester.py`, lines 1476-1506) returns a `RunResult` object that encodes the execution semantics of the pytest subprocess. The `.ret` attribute (type: `int | ExitCode`) represents the exit code of the pytest subprocess, which encodes the test execution outcome.\n\nThe exit code semantics are defined by the `ExitCode` enum (`src/_pytest/config/__init__.py`, lines 92-111):\n- `ExitCode.OK` (0): Tests passed\n- `ExitCode.TESTS_FAILED` (1): Tests failed\n- `ExitCode.INTERRUPTED` (2): pytest was interrupted\n- `ExitCode.INTERNAL_ERROR` (3): An internal error occurred\n- `ExitCode.USAGE_ERROR` (4): pytest was misused (e.g., invalid command-line arguments)\n- `ExitCode.NO_TESTS_COLLECTED` (5): pytest couldn't find tests\n\nThe `.ret` value is obtained from the subprocess exit code via `popen.wait()` (`src/_pytest/pytester.py`, line 1440/1443) and is stored in the `RunResult` object. The `RunResult.__init__` method (lines 521-532) attempts to convert the integer exit code to an `ExitCode` enum value if possible, otherwise it stores the raw integer value. This allows users to check test execution outcomes by comparing `.ret` against `ExitCode` constants (e.g., `assert result.ret == ExitCode.OK`) or integer values (e.g., `assert result.ret == 0`).",
+  "system": "B0",
+  "repo": "pytest",
+  "answer": "In the `pytest` repository, `pytester.runpytest_subprocess()` (and its sibling `runpytest()`) executes pytest as a subprocess and returns a **`RunResult`** instance (defined in `src/_pytest/pytester.py`). \n\nHere is the breakdown of the execution semantics encoded by this return value and the specific meaning of its `.ret` attribute.\n\n---\n\n### 1. Execution Semantics of the Return Value (`RunResult`)\nWhen you call `pytester.runpytest_subprocess()`, pytest performs the following execution steps:\n* It serializes the current test invocation parameters, spawns a distinct Python subprocess to run pytest independently, captures its standard output (`stdout`), standard error (`stderr`), and records the process's exit code.\n* It blocks until the subprocess completes.\n* It packages these captured artifacts into a **`RunResult`** object, which has the following primary attributes:\n  * `stdout`: A `LineComp` instance wrapping the captured standard output lines.\n  * `stderr`: A `LineComp` instance wrapping the captured standard error lines.\n  * `duration`: A float representing the time taken for the subprocess run.\n  * `ret`: The integer exit code returned by the subprocess.\n\n---\n\n### 2. Exit Code Semantics of the `.ret` Attribute\nThe `.ret` attribute represents the **ExitCode** enum value returned by the pytest subprocess. Pytest strictly encodes the outcome of a test session using specific integer exit codes, which are defined in `src/_pytest/exitcode.py` via the `ExitCode` enum:\n\n* **`ExitCode.OK` (`0`)**: Tests passed successfully. No errors or failures occurred.\n* **`ExitCode.TESTS_FAILED` (`1`)**: One or more tests failed.\n* **`ExitCode.INTERRUPTED` (`2`)**: The test session was interrupted by the user (e.g., Ctrl+C) or by an internal signal.\n* **`ExitCode.INTERNAL_ERROR` (`3`)**: An internal error occurred in pytest itself or in a plugin (not a test failure, but a crash of the test runner framework).\n* **`ExitCode.USAGE_ERROR` (`4`)**: Pytest was invoked with invalid command-line options or incorrect usage.\n* **`ExitCode.NO_TESTS_COLLECTED` (`5`)**: Pytest could not find any tests to collect or run.\n\n### Relevant Files and Classes:\n* **`src/_pytest/pytester.py`**: Defines the `Pytester` class (which implements `runpytest_subprocess`) and the `RunResult` class that holds the return value.\n* **`src/_pytest/exitcode.py`**: Defines the `ExitCode` enumeration corresponding to the values stored in `RunResult.ret`.",
+  "evidence": [],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 86,
+  "output_tokens": 608,
+  "latency_s": 3.182969808578491,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 19,
+    "completeness": 19,
+    "relevance": 20,
+    "clarity": 20,
+    "reasoning": 20,
+    "overall": 98,
+    "judge_tokens": 2295
+  }
+}

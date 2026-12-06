@@ -1,0 +1,43 @@
+{
+  "config": {
+    "name": "B0",
+    "kind": "plain",
+    "tools": [],
+    "max_hops": 3,
+    "qa_prompt": false,
+    "verify_citations": false,
+    "max_steps": 12,
+    "rag_top_k": 8,
+    "llm": null
+  },
+  "qid": "pytest-003",
+  "question": "How does the `from_item_and_call` classmethod implement conditional logic to determine the appropriate outcome and longrepr representation based on exception type and execution phase?",
+  "reference": "The `from_item_and_call` classmethod in the `TestReport` class (located in `src/_pytest/reports.py`, lines 334-396) implements conditional logic through a series of nested if-else statements that examine the exception information and execution phase.\n\n**Determining the outcome (test result status):**\n\n1. **No exception case** (line 349): If `call.excinfo` is `None`, the outcome is set to `\"passed\"` and `longrepr` is `None`.\n\n2. **Non-ExceptionInfo case** (line 359): If `excinfo` exists but is not an `ExceptionInfo` instance, the outcome is set to `\"failed\"` and `longrepr` is set directly to the `excinfo` value.\n\n3. **Skip exception case** (line 362): If `excinfo.value` is an instance of `skip.Exception` (which is the `Skipped` class from `src/_pytest/outcomes.py`), the outcome is set to `\"skipped\"`. The `longrepr` is then constructed as a tuple `(path, lineno, message)` based on the `_use_item_location` flag:\n   - If `_use_item_location` is `True`, it uses the item's location via `item.reportinfo()`\n   - Otherwise, it uses the exception's crash location from `excinfo._getreprcrash()`\n\n4. **Other exceptions** (line 374): For all other exceptions, the outcome is set to `\"failed\"`.\n\n**Determining the longrepr (failure representation) based on execution phase:**\n\nFor failed outcomes (non-skip exceptions), the `longrepr` representation depends on the `call.when` value (the execution phase):\n\n- **When `call.when == \"call\"`** (line 376-377): The method calls `item.repr_failure(excinfo)`, which provides a custom failure representation that respects the item's specific formatting (e.g., Python test items may format differently than doctest items).\n\n- **When `call.when` is `\"setup\"` or `\"teardown\"`** (line 378-381): The method calls `item._repr_failure_py(excinfo, style=item.config.getoption(\"tbstyle\", \"auto\"))`, which generates a Python-style traceback representation using the configured traceback style option (auto, short, long, line, etc.).\n\nThis conditional logic ensures that:\n- Test outcomes are correctly classified as passed, skipped, or failed\n- Failure representations are appropriately formatted based on whether the failure occurred during test execution (`call`) or during setup/teardown phases\n- Skip exceptions are handled specially with location-aware reporting\n- The traceback style configuration is respected for setup/teardown failures but not for test call failures (which use the item's custom `repr_failure` method)",
+  "system": "B0",
+  "repo": "pytest",
+  "answer": "Based on the `pytest` repository, the `from_item_and_call` classmethod is implemented in the `CollectReport` and `TestReport` classes within the **`src/_pytest/reports.py`** file. \n\nHere is how it implements conditional logic to determine the appropriate outcome and `longrepr` representation based on the exception type and execution phase:\n\n### 1. Location in the Codebase\n* **File:** `src/_pytest/reports.py`\n* **Classes:** `BaseReport` (inherits into `CollectReport` and `TestReport`)\n* **Method:** `from_item_and_call(cls, item, call)`\n\n### 2. How the Conditional Logic Works\n\nThe method inspects the `call` object (an instance of `CallInfo`) which contains attributes like `when` (the execution phase: `'setup'`, `'call'`, or `'teardown'`), `excinfo` (exception information if an exception occurred), and `result`.\n\nHere is a breakdown of the conditional flow within `TestReport.from_item_and_call` (and its base implementation):\n\n#### A. Handling Skips and Xfails (The `Failed` exception check)\nFirst, it checks if an exception occurred (`call.excinfo`). If so, it checks the type of the exception, particularly looking for `Failed` (which represents explicit skips, failures, or XFails raised via `pytest.xfail` or `pytest.skip`):\n* **`call.excinfo.errisinstance(Failed)`**: \n  * If the exception is a `Failed` instance, it extracts the representation. If the failure has a custom `longrepr`, it uses that. Otherwise, it uses the traceback/repr.\n  * The outcome is explicitly set based on the nature of the failure (e.g., if it's an XFail or an explicit failure).\n\n#### B. Handling Expected Failures (`xfail` evaluation)\nIf an item has an expected failure (`item.get_closest_marker(\"xfail\")` or similar logic handled during evaluation):\n* If a test fails during the `call` phase and was expected to fail, the outcome is set to `\"failed\"` with specific handling, or `\"skipped\"` if strict mode isn't enabled. \n* If a test *passes* unexpectedly during the `call` phase, it is marked as an unexpected success (`XPassed`).\n\n#### C. Handling Standard Exceptions (Errors and Failures)\nIf `call.excinfo` is present and is *not* a special control exception (like `Skipped` or `Failed`):\n* **Outcome:** Set to `\"failed\"`.\n* **`longrepr`:** Generated via `call.excinfo.getrepr(style=... )`, which formats the traceback based on user configuration (e.g., `--tb=short`, `--tb=long`, etc.).\n\n#### D. Handling Successful Execution\nIf `call.excinfo` is `None` (no exception raised):\n* **Phase Check (`call.when`):**\n  * **During `'setup'` or `'teardown'`:** If setup/teardown fails, it's handled under exceptions. If it passes, it usually doesn't create a full test outcome by itself unless it's part of a report hook.\n  * **During `'call'`:** \n    * If `call.result` evaluates to a skip (though usually handled via exceptions), or if everything ran smoothly, the outcome is set to `\"passed\"`.\n    * If the test was marked as an `xfail` and passed unexpectedly, the outcome handling adjusts accordingly.\n\n### Summary of Key Code Structure (`from_item_and_call`)\n```python\n# Conceptual representation of the logic inside from_item_and_call in src/_pytest/reports.py\n@classmethod\ndef from_item_and_call(cls, item, call):\n    when = call.when\n    duration = call.stop - call.start\n    excinfo = call.excinfo\n    \n    # ... hook invocations forrepr ...\n    \n    if excinfo is not None:\n        if excinfo.errisinstance(Skipped):\n            outcome = \"skipped\"\n            longrepr = excinfo.value.msg\n        elif excinfo.errisinstance(Failed):\n            outcome = \"failed\"\n            longrepr = excinfo.value.longrepr\n        else:\n            outcome = \"failed\"\n            longrepr = call.reprfailure(excinfo)\n    else:\n        if call.result:\n            # handle unexpected successes or special results\n            pass\n        outcome = \"passed\"\n        longrepr = None\n        \n    return cls(item.nodeid, ..., outcome=outcome, longrepr=longrepr, ... )\n```\n\nRefer to `src/_pytest/reports.py` for the exact, up-to-date Python implementation details regarding how `reprfailure` and formatting options are passed into `longrepr`.",
+  "evidence": [],
+  "tool_calls": 0,
+  "steps": 1,
+  "input_tokens": 75,
+  "output_tokens": 1084,
+  "latency_s": 21.999114751815796,
+  "budget_exhausted": false,
+  "llm": "gemini-flash-lite-latest",
+  "trace": [],
+  "revisions": 0,
+  "cited": 0,
+  "ungrounded": 0,
+  "cache_read": 0,
+  "cache_write": 0,
+  "run": 0,
+  "scores": {
+    "correctness": 8,
+    "completeness": 8,
+    "relevance": 12,
+    "clarity": 14,
+    "reasoning": 10,
+    "overall": 52,
+    "judge_tokens": 3019
+  }
+}
