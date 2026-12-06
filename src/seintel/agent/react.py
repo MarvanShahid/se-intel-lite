@@ -53,6 +53,7 @@ VERIFY_MSG = ("VERIFICATION: your answer was not accepted yet. {problems} Fix th
               "search_entity if needed, then call finish again citing only ids that appeared in observations.")
 
 MAX_OBS_CHARS = 6000
+MAX_EMPTY_RETRIES = 8   # step-free retries of an empty LLM reply per question (devlog #10)
 
 
 def _parse_action(text: str) -> dict | None:
@@ -110,8 +111,8 @@ class ReActAgent:
         in_tok = out_tok = c_read = c_write = 0
         trace: list[dict] = []
         answer, cited = "", []
-        revisions = llm_errors = 0
-        for _ in range(self.max_steps + self.max_revisions + 4):
+        revisions = llm_errors = empty_retries = 0
+        for _ in range(self.max_steps + self.max_revisions + 4 + MAX_EMPTY_RETRIES):
             force = st.step >= self.max_steps
             if force and not st.budget_exhausted:
                 st.budget_exhausted = True
@@ -126,6 +127,15 @@ class ReActAgent:
                 if llm_errors >= 3:
                     answer = "The language model failed repeatedly; no answer was produced."
                     break
+                continue
+            if not (r.text or "").strip() and empty_retries < MAX_EMPTY_RETRIES:
+                # some models return an empty completion to the same prompt every time: retry with the corrective
+                # message but without spending an agent step (devlog #10)
+                empty_retries += 1
+                trace.append({"step": st.step, "error": "empty_reply_retry", "n": empty_retries})
+                st.messages.append({"role": "assistant", "content": "(empty)"})
+                st.messages.append({"role": "user", "content": "OBSERVATION: invalid reply. Send exactly one JSON "
+                                    "object with keys thought, action, args."})
                 continue
             st.messages.append({"role": "assistant", "content": r.text or "(empty)"})
             act = _parse_action(r.text)

@@ -29,6 +29,9 @@ class OpenAILLM(LLM):
         self.cap = int(os.environ.get("SEINTEL_MAX_TOKENS", "8192"))
         self.min_interval = float(os.environ.get("SEINTEL_MIN_INTERVAL_S", "0"))   # e.g. 4 for a 15 RPM free tier
         self._last = 0.0
+        # optional provider-specific request fields, e.g. SEINTEL_EXTRA_BODY={"reasoning_effort":"low"}
+        import json as _json
+        self.extra = _json.loads(os.environ.get("SEINTEL_EXTRA_BODY") or "{}")
         try:
             self.client = openai.OpenAI(base_url=os.environ.get("OPENAI_BASE_URL") or None, max_retries=0)
         except openai.OpenAIError as e:   # raised when OPENAI_API_KEY is missing
@@ -46,8 +49,12 @@ class OpenAILLM(LLM):
             try:
                 r = self.client.chat.completions.create(
                     model=self.model, max_tokens=min(max_tokens, self.cap),
-                    messages=[{"role": "system", "content": system}, *messages])
+                    messages=[{"role": "system", "content": system}, *messages], **self.extra)
                 break
+            except oa.PermissionDeniedError as e:
+                raise MissingCredentials("The provider refused this request (HTTP 403). The key may be valid but the "
+                                         "project may have no access to this model or tier (for Gemini: the free "
+                                         f"tier may be unavailable for the project). Detail: {str(e)[:250]}") from None
             except oa.AuthenticationError:
                 raise MissingCredentials("The API key was rejected by the provider at "
                                          f"{os.environ.get('OPENAI_BASE_URL', 'api.openai.com')}.") from None
@@ -57,11 +64,20 @@ class OpenAILLM(LLM):
                 if time.time() - t0 > self.max_wait_s:
                     return LLMResponse(text=f"LLM_ERROR: gave up after retries: {type(e).__name__}",
                                        stop_reason="error", latency_s=time.time() - t0)
+                import sys
+                msg = (str(getattr(e, "body", "") or "") + " " + str(getattr(e, "message", "") or e)).replace("\n", " ")[:420]
+                print(f"  [llm retry in {delay:.0f}s] {type(e).__name__}: {msg}", file=sys.stderr, flush=True)
                 time.sleep(delay + random.uniform(0, 1))
                 delay = min(delay * 2, 60.0)
             except oa.BadRequestError as e:
                 return LLMResponse(text=f"LLM_ERROR: bad request: {str(e)[:300]}", stop_reason="error",
                                    latency_s=time.time() - t0)
+            except oa.APIStatusError as e:
+                if getattr(e, "status_code", None) == 413:
+                    raise MissingCredentials("Request too large for this provider's per-minute token limit (HTTP 413). "
+                                             "Use a model or tier with a higher limit. Detail: "
+                                             f"{str(e)[:250]}") from None
+                raise
         u = r.usage
         choice = r.choices[0] if r.choices else None
         return LLMResponse(text=(choice.message.content if choice else "") or "",

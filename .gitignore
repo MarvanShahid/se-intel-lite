@@ -8,3 +8,7 @@ repos/
 data/SWE-QA-Bench/
 .cache/
 artifacts/
+env.ps1
+*.zip
+results_dev_v3/
+*.tmp

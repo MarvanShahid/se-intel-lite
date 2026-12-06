@@ -79,10 +79,13 @@ class CachedLLM(LLM):
         if f.exists():
             try:
                 d = json.loads(f.read_text(encoding="utf-8"))
-                return LLMResponse(**{**d, "cached": True})
+                if (d.get("text") or "").strip():   # never replay an empty completion (devlog #10)
+                    return LLMResponse(**{**d, "cached": True})
             except (json.JSONDecodeError, TypeError):
                 pass
         r = self.inner.complete(system, messages, max_tokens)
+        if not (r.text or "").strip():
+            return r   # do not cache empty completions
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps(asdict(r), ensure_ascii=False), encoding="utf-8")
         return r
